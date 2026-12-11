@@ -1,0 +1,725 @@
+{% extends 'cimeb_scheduling/base.html.twig' %}
+
+{% block page_title %}Grade do Dia{% endblock %}
+{% block header_title %}Grade de Horários e Paciente{% endblock %}
+{% block header_badge %}<span class="cimeb-badge cimeb-tabular">{{ date|date('d/m/Y') }}</span>{% endblock %}
+
+{% block stylesheets %}
+<style>
+.cimeb-col-8 { grid-column:span 8; }
+.cimeb-col-4 { grid-column:span 4; }
+.cimeb-slot-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.cimeb-slot-btn { border-radius:12px; border:1px solid var(--cimeb-outline-variant); background:var(--cimeb-surface-lowest); padding:12px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:6px; transition:border-color 120ms ease-out, background-color 120ms ease-out; }
+.cimeb-slot-btn:hover { border-color:var(--cimeb-primary-container); background:var(--cimeb-secondary-container); }
+.cimeb-slot-btn.is-selected { border:2px solid var(--cimeb-primary-container); background:var(--cimeb-secondary-container); }
+.cimeb-patient-opt { border-radius:12px; border:1px solid var(--cimeb-outline-variant); background:var(--cimeb-surface-lowest); padding:12px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:4px; }
+.cimeb-patient-opt.is-selected { border:2px solid var(--cimeb-primary-container); background:var(--cimeb-secondary-container); }
+.cimeb-block-collapsed { padding:0; overflow:hidden; }
+.cimeb-block-collapsed > summary { list-style:none; cursor:pointer; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; user-select:none; background:var(--cimeb-surface-low); }
+.cimeb-block-collapsed > summary::-webkit-details-marker { display:none; }
+.cimeb-block-collapsed[open] > summary { border-bottom:1px solid var(--cimeb-outline-variant); }
+.cimeb-block-collapsed-body { padding:16px 18px; }
+.cimeb-sub-collapsed { margin-top:12px; border-top:1px dashed var(--cimeb-outline-variant); padding-top:10px; }
+.cimeb-sub-collapsed > summary { list-style:none; cursor:pointer; font-size:13px; color:var(--cimeb-on-surface-variant); display:inline-flex; align-items:center; gap:6px; user-select:none; }
+.cimeb-sub-collapsed > summary::-webkit-details-marker { display:none; }
+.cimeb-sub-collapsed[open] > summary { margin-bottom:10px; }
+.cimeb-chevron { transition:transform 150ms ease; font-size:18px; color:var(--cimeb-on-surface-variant); }
+details[open] > summary .cimeb-chevron { transform:rotate(180deg); }
+.cimeb-auto-slot-btn { width:100%; justify-content:space-between; background:var(--cimeb-secondary-container); color:var(--cimeb-primary); border:1px solid var(--cimeb-primary-container); }
+.cimeb-auto-slot-btn:hover:not(:disabled) { background:var(--cimeb-primary-container); color:#fff; }
+.cimeb-ac-wrap { position:relative; }
+.cimeb-ac-menu { position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:40; background:var(--cimeb-surface-lowest); border:1px solid var(--cimeb-outline-variant); border-radius:12px; box-shadow:0 12px 28px rgba(15,23,42,.14); max-height:280px; overflow-y:auto; display:none; padding:6px; }
+.cimeb-ac-menu.is-open { display:flex; flex-direction:column; gap:4px; }
+.cimeb-ac-item { width:100%; border:0; border-radius:8px; background:transparent; padding:10px 12px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:3px; transition:background-color 100ms ease; }
+.cimeb-ac-item:hover, .cimeb-ac-item.is-active { background:var(--cimeb-secondary-container); }
+.cimeb-ac-item mark { background:rgba(0,104,157,.18); color:var(--cimeb-primary); border-radius:3px; padding:0 2px; font-weight:700; }
+.cimeb-ac-empty { padding:10px 12px; font-size:13px; color:var(--cimeb-on-surface-variant); display:flex; flex-direction:column; gap:8px; }
+.cimeb-selected-patient { border:2px solid var(--cimeb-primary-container); background:var(--cimeb-secondary-container); border-radius:12px; padding:12px; display:none; flex-direction:column; gap:4px; }
+.cimeb-selected-patient.is-visible { display:flex; }
+dialog.cimeb-dialog { border:1px solid var(--cimeb-outline-variant); border-radius:16px; padding:24px; max-width:460px; width:92%; }
+@media (max-width:992px) { .cimeb-col-8, .cimeb-col-4 { grid-column:span 12; } .cimeb-slot-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="cimeb-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:16px 20px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
+        <a class="cimeb-btn cimeb-btn-secondary" style="min-height:36px;padding:0 12px;" href="{{ path('cimeb_scheduling_grade_index', { data: prevDate, servico: selectedServico ? selectedServico.id : 0 }) }}">&lsaquo;</a>
+        <strong class="cimeb-tabular">{{ date|date('d/m/Y') }}</strong>
+        <a class="cimeb-btn cimeb-btn-secondary" style="min-height:36px;padding:0 12px;" href="{{ path('cimeb_scheduling_grade_index', { data: nextDate, servico: selectedServico ? selectedServico.id : 0 }) }}">&rsaquo;</a>
+
+        <form method="get" action="{{ path('cimeb_scheduling_grade_index') }}" style="display:flex;gap:8px;align-items:center;">
+            <input type="hidden" name="data" value="{{ date|date('Y-m-d') }}">
+            <select name="servico" class="cimeb-input" style="width:auto;" onchange="this.form.submit()">
+                {% for s in servicos %}
+                    <option value="{{ s.id }}" {% if selectedServico and selectedServico.id == s.id %}selected{% endif %}>{{ s.nome }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        {% if grid %}
+            <span class="cimeb-badge cimeb-badge-success cimeb-tabular">{{ grid.freeSlots }} vagas livres de {{ grid.totalSlots }}</span>
+        {% endif %}
+        <button type="button" id="btn-toggle-unavailable" class="cimeb-btn cimeb-btn-secondary" style="min-height:38px;">
+            <span class="material-symbols-outlined" style="font-size:18px;">unfold_more</span>
+            <span id="btn-toggle-unavailable-text">Mostrar ocupados/encerrados</span>
+        </button>
+        <button type="button" id="btn-open-waitlist" class="cimeb-btn cimeb-btn-secondary" style="min-height:38px;">
+            <span class="material-symbols-outlined" style="font-size:18px;">playlist_add</span>
+            Encaixe / Espera
+        </button>
+    </div>
+</section>
+
+<div class="cimeb-grid-12">
+    <section class="cimeb-col-8" style="display:flex;flex-direction:column;gap:16px;">
+        {% if not grid or grid.shifts is empty %}
+            <div class="cimeb-card">
+                <p class="cimeb-muted">Nenhum turno ativo configurado para este serviço nesta data. Configure em <strong>Configurar Turnos</strong>.</p>
+            </div>
+        {% else %}
+            {% set firstFreeSlot = null %}
+            {% for s in grid.shifts %}
+                {% for block in s.blocks %}
+                    {% set freeSlots = [] %}
+                    {% set unavailableSlots = [] %}
+                    {% set bookedInBlock = 0 %}
+                    {% set closedInBlock = 0 %}
+                    {% for slot in block.slots %}
+                        {% if slot.status == 'livre' %}
+                            {% set freeSlots = freeSlots|merge([slot]) %}
+                            {% if firstFreeSlot is null %}
+                                {% set firstFreeSlot = {
+                                    time: slot.time,
+                                    index: slot.index,
+                                    turnoId: s.turno.id,
+                                    label: slot.time ~ ' • Vaga ' ~ '%02d'|format(slot.index)
+                                } %}
+                            {% endif %}
+                        {% else %}
+                            {% set unavailableSlots = unavailableSlots|merge([slot]) %}
+                            {% if slot.status == 'ocupado' %}{% set bookedInBlock = bookedInBlock + 1 %}{% endif %}
+                            {% if slot.status == 'fechado' %}{% set closedInBlock = closedInBlock + 1 %}{% endif %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if freeSlots is empty %}
+                        {% set blockStatusLabel = closedInBlock == block.count ? 'Fechado' : (bookedInBlock > 0 ? 'Lotado (' ~ bookedInBlock ~ '/' ~ block.count ~ ')' : 'Encerrado') %}
+                        {% set blockStatusClass = closedInBlock == block.count ? 'cimeb-badge-error' : 'cimeb-badge-neutral' %}
+                        <details class="cimeb-card cimeb-block-collapsed js-unavailable-details">
+                            <summary>
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <span class="material-symbols-outlined cimeb-chevron">expand_more</span>
+                                    <strong class="cimeb-tabular" style="font-family:var(--cimeb-font-headline);font-size:16px;">{{ block.label }}</strong>
+                                    <span class="cimeb-muted"> • {{ s.turno.nome }}{% if s.turno.local %} • {{ s.turno.local.nome }}{% endif %}</span>
+                                </div>
+                                <span class="cimeb-badge {{ blockStatusClass }} cimeb-tabular">{{ blockStatusLabel }}</span>
+                            </summary>
+                            <div class="cimeb-block-collapsed-body">
+                                <div class="cimeb-slot-grid">
+                                    {% for slot in unavailableSlots %}
+                                        {% if slot.status == 'ocupado' %}
+                                            <div class="cimeb-patient-card">
+                                                <div class="cimeb-patient-top">
+                                                    <strong class="cimeb-tabular">{{ slot.time }} • Vaga {{ '%02d'|format(slot.index) }}</strong>
+                                                    <span class="cimeb-badge {{ slot.agendamento.prioridadePeso > 0 ? 'cimeb-badge-error' : 'cimeb-badge-neutral' }}">{{ slot.agendamento.prioridadeNome }}</span>
+                                                </div>
+                                                <strong>{{ slot.agendamento.pacienteNome }}</strong>
+                                                <span class="cimeb-mono cimeb-muted">CPF {{ slot.agendamento.pacienteCpf }}</span>
+                                                <div style="display:flex;gap:8px;align-items:center;padding-top:6px;">
+                                                    {% if slot.agendamento.situacao == 'confirmado' %}
+                                                        <span class="cimeb-badge cimeb-badge-success">Check-in realizado</span>
+                                                    {% else %}
+                                                        <button type="button" class="cimeb-btn cimeb-btn-secondary btn-cancel-booking" data-id="{{ slot.agendamento.id }}" style="min-height:30px;padding:0 12px;font-size:12px;">Liberar</button>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        {% elseif slot.status == 'fechado' %}
+                                            <div class="cimeb-patient-card" style="opacity:0.75;">
+                                                <div class="cimeb-patient-top">
+                                                    <strong class="cimeb-tabular">{{ slot.time }}</strong>
+                                                    <span class="cimeb-badge cimeb-badge-error">Fechado</span>
+                                                </div>
+                                                <span class="cimeb-muted">Horário bloqueado</span>
+                                            </div>
+                                        {% else %}
+                                            <div class="cimeb-patient-card" style="opacity:0.6;">
+                                                <div class="cimeb-patient-top">
+                                                    <strong class="cimeb-tabular">{{ slot.time }}</strong>
+                                                    <span class="cimeb-badge cimeb-badge-neutral">Encerrado</span>
+                                                </div>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </details>
+                    {% else %}
+                        <div class="cimeb-card" style="padding:18px;">
+                            <header class="cimeb-card-header">
+                                <div>
+                                    <strong class="cimeb-tabular" style="font-family:var(--cimeb-font-headline);font-size:17px;">{{ block.label }}</strong>
+                                    <span class="cimeb-muted"> • {{ s.turno.nome }}{% if s.turno.local %} • {{ s.turno.local.nome }}{% endif %} ({{ block.count }} vagas/hora)</span>
+                                </div>
+                                <span class="cimeb-badge cimeb-badge-success cimeb-tabular">{{ block.freeCount }} livres</span>
+                            </header>
+
+                            <div class="cimeb-slot-grid">
+                                {% for slot in freeSlots %}
+                                    <button type="button" class="cimeb-slot-btn slot-btn"
+                                        data-time="{{ slot.time }}"
+                                        data-turno-id="{{ s.turno.id }}"
+                                        data-label="{{ slot.time }} • Vaga {{ '%02d'|format(slot.index) }}">
+                                        <div class="cimeb-patient-top">
+                                            <strong class="cimeb-tabular">{{ slot.time }} • Vaga {{ '%02d'|format(slot.index) }}</strong>
+                                            <span class="cimeb-badge cimeb-badge-success">Livre</span>
+                                        </div>
+                                        <span class="cimeb-muted" style="color:var(--cimeb-primary);">Clique para buscar paciente e agendar</span>
+                                    </button>
+                                {% endfor %}
+                            </div>
+
+                            {% if unavailableSlots is not empty %}
+                                <details class="cimeb-sub-collapsed js-unavailable-details">
+                                    <summary>
+                                        <span class="material-symbols-outlined cimeb-chevron">expand_more</span>
+                                        Ver {{ unavailableSlots|length }} horário(s) ocupado(s)/encerrado(s) nesta faixa
+                                    </summary>
+                                    <div class="cimeb-slot-grid">
+                                        {% for slot in unavailableSlots %}
+                                            {% if slot.status == 'ocupado' %}
+                                                <div class="cimeb-patient-card">
+                                                    <div class="cimeb-patient-top">
+                                                        <strong class="cimeb-tabular">{{ slot.time }} • Vaga {{ '%02d'|format(slot.index) }}</strong>
+                                                        <span class="cimeb-badge {{ slot.agendamento.prioridadePeso > 0 ? 'cimeb-badge-error' : 'cimeb-badge-neutral' }}">{{ slot.agendamento.prioridadeNome }}</span>
+                                                    </div>
+                                                    <strong>{{ slot.agendamento.pacienteNome }}</strong>
+                                                    <span class="cimeb-mono cimeb-muted">CPF {{ slot.agendamento.pacienteCpf }}</span>
+                                                    <div style="display:flex;gap:8px;align-items:center;padding-top:6px;">
+                                                        {% if slot.agendamento.situacao == 'confirmado' %}
+                                                            <span class="cimeb-badge cimeb-badge-success">Check-in realizado</span>
+                                                        {% else %}
+                                                            <button type="button" class="cimeb-btn cimeb-btn-secondary btn-cancel-booking" data-id="{{ slot.agendamento.id }}" style="min-height:30px;padding:0 12px;font-size:12px;">Liberar</button>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            {% elseif slot.status == 'fechado' %}
+                                                <div class="cimeb-patient-card" style="opacity:0.75;">
+                                                    <div class="cimeb-patient-top">
+                                                        <strong class="cimeb-tabular">{{ slot.time }}</strong>
+                                                        <span class="cimeb-badge cimeb-badge-error">Fechado</span>
+                                                    </div>
+                                                    <span class="cimeb-muted">Horário bloqueado</span>
+                                                </div>
+                                            {% else %}
+                                                <div class="cimeb-patient-card" style="opacity:0.6;">
+                                                    <div class="cimeb-patient-top">
+                                                        <strong class="cimeb-tabular">{{ slot.time }}</strong>
+                                                        <span class="cimeb-badge cimeb-badge-neutral">Encerrado</span>
+                                                    </div>
+                                                </div>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </details>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        {% endif %}
+
+        {% if grid and grid.waitlist is not empty %}
+            <section class="cimeb-card">
+                <header class="cimeb-card-header">
+                    <h2 class="cimeb-card-title">Lista de Espera / Encaixes ({{ grid.waitlist|length }})</h2>
+                </header>
+                <div class="cimeb-list">
+                    {% for w in grid.waitlist %}
+                        <div class="cimeb-patient-card">
+                            <div class="cimeb-patient-top">
+                                <strong>{{ w.cliente.nome }}</strong>
+                                <span class="cimeb-badge cimeb-badge-warning">{{ w.faixaHoraria ?: 'Qualquer horário' }}</span>
+                            </div>
+                            <span class="cimeb-mono cimeb-muted">CPF {{ w.cliente.documento }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    </section>
+
+    <aside class="cimeb-card cimeb-col-4" aria-label="Busca de paciente e confirmação">
+        <header class="cimeb-card-header">
+            <div>
+                <span class="cimeb-muted" style="color:var(--cimeb-primary);font-weight:600;">Horário selecionado</span>
+                <h2 id="selected-slot-title" class="cimeb-card-title">Selecione uma vaga livre</h2>
+            </div>
+        </header>
+
+        <button type="button" id="btn-auto-next-slot" class="cimeb-btn cimeb-auto-slot-btn" {% if firstFreeSlot is not defined or firstFreeSlot is null %}disabled{% endif %}>
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+                <span class="material-symbols-outlined" style="font-size:18px;">bolt</span>
+                {% if firstFreeSlot is defined and firstFreeSlot is not null %}
+                    <span>Próxima livre: <strong class="cimeb-tabular">{{ firstFreeSlot.time }}</strong></span>
+                {% else %}
+                    <span>Sem vagas livres hoje</span>
+                {% endif %}
+            </span>
+            {% if firstFreeSlot is defined and firstFreeSlot is not null %}
+                <span class="cimeb-badge cimeb-badge-success">Selecionar</span>
+            {% endif %}
+        </button>
+
+        <div id="grade-feedback" class="cimeb-alert" role="status"></div>
+
+        <div class="cimeb-field">
+            <div class="cimeb-patient-top">
+                <label class="cimeb-label" for="grade-patient-search">Buscar paciente</label>
+                <button type="button" id="btn-open-new-patient" class="cimeb-badge" style="border:0;cursor:pointer;">+ Novo paciente</button>
+            </div>
+            <div class="cimeb-ac-wrap">
+                <input id="grade-patient-search" type="search" class="cimeb-input" placeholder="Digite nome ou CPF..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="grade-patient-list">
+                <div id="grade-patient-list" class="cimeb-ac-menu" role="listbox"></div>
+            </div>
+        </div>
+
+        <div id="selected-patient-card" class="cimeb-selected-patient" aria-live="polite">
+            <div class="cimeb-patient-top">
+                <strong id="sp-name"></strong>
+                <button type="button" id="btn-clear-patient" class="cimeb-badge" style="border:0;cursor:pointer;">Trocar</button>
+            </div>
+            <span id="sp-meta" class="cimeb-mono cimeb-muted"></span>
+        </div>
+
+        <div class="cimeb-field">
+            <label class="cimeb-label" for="grade-priority-select">Prioridade</label>
+            <select id="grade-priority-select" class="cimeb-input">
+                {% for p in prioridades %}
+                    <option value="{{ p.id }}">{{ p.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button type="button" id="btn-confirm-booking" class="cimeb-btn cimeb-btn-primary" disabled>
+            <span class="material-symbols-outlined" style="font-size:18px;">check_circle</span>
+            <span id="btn-confirm-text">Confirmar horário</span>
+        </button>
+    </aside>
+</div>
+
+<dialog id="modal-new-patient" class="cimeb-dialog">
+    <h2 class="cimeb-card-title" style="margin-bottom:12px;">Cadastro rápido de paciente</h2>
+    <div id="modal-patient-feedback" class="cimeb-alert" role="status" style="margin-bottom:10px;"></div>
+    <form id="modal-patient-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="cimeb-field">
+            <label class="cimeb-label">CPF</label>
+            <input id="mp-cpf" class="cimeb-input cimeb-mono" placeholder="000.000.000-00" maxlength="14" required>
+        </div>
+        <div class="cimeb-field">
+            <label class="cimeb-label">Nome completo</label>
+            <input id="mp-nome" class="cimeb-input" maxlength="150" required>
+        </div>
+        <div class="cimeb-row-2">
+            <div class="cimeb-field">
+                <label class="cimeb-label">Data de nascimento</label>
+                <input id="mp-nasc" type="date" class="cimeb-input" required>
+            </div>
+            <div class="cimeb-field">
+                <label class="cimeb-label">Telefone (WhatsApp)</label>
+                <input id="mp-tel" type="tel" class="cimeb-input" placeholder="(71) 99999-9999" required>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="cimeb-btn cimeb-btn-secondary" onclick="document.getElementById('modal-new-patient').close()">Cancelar</button>
+            <button type="submit" class="cimeb-btn cimeb-btn-primary">Salvar e selecionar</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="modal-waitlist" class="cimeb-dialog">
+    <h2 class="cimeb-card-title" style="margin-bottom:12px;">Encaixe / Lista de espera</h2>
+    <p class="cimeb-muted" style="margin-bottom:12px;">Selecione primeiro um paciente na busca lateral e escolha a faixa horária.</p>
+    <form id="modal-waitlist-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="cimeb-field">
+            <label class="cimeb-label">Faixa horária preferida</label>
+            <input id="wl-faixa" class="cimeb-input" placeholder="Ex.: 08:00 – 09:00 ou Qualquer horário">
+        </div>
+        <div class="cimeb-field">
+            <label class="cimeb-label">Observação</label>
+            <input id="wl-obs" class="cimeb-input" maxlength="255">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="cimeb-btn cimeb-btn-secondary" onclick="document.getElementById('modal-waitlist').close()">Voltar</button>
+            <button type="submit" class="cimeb-btn cimeb-btn-primary">Registrar encaixe</button>
+        </div>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    const searchUrl = '{{ path('cimeb_scheduling_pacientes_search') }}';
+    const createPacienteUrl = '{{ path('cimeb_scheduling_pacientes_create') }}';
+    const bookUrl = '{{ path('cimeb_scheduling_grade_book') }}';
+    const waitlistUrl = '{{ path('cimeb_scheduling_grade_waitlist') }}';
+    const cancelBaseUrl = '{{ path('cimeb_scheduling_grade_cancel', { id: 999999 }) }}';
+    const currentDate = '{{ date|date('Y-m-d') }}';
+    const currentServicoId = {{ selectedServico ? selectedServico.id : 0 }};
+    const currentUnidadeId = {{ unidade.id }};
+
+    let selectedSlot = null;
+    let selectedPatient = null;
+
+    const slotTitle = document.getElementById('selected-slot-title');
+    const confirmBtn = document.getElementById('btn-confirm-booking');
+    const confirmText = document.getElementById('btn-confirm-text');
+    const feedback = document.getElementById('grade-feedback');
+    const searchInput = document.getElementById('grade-patient-search');
+    const patientList = document.getElementById('grade-patient-list');
+    const prioritySelect = document.getElementById('grade-priority-select');
+
+    function esc(v) {
+        return String(v ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
+
+    function showFeedback(type, msg) {
+        feedback.className = 'cimeb-alert is-visible is-' + type;
+        feedback.textContent = msg;
+    }
+
+    function updateConfirmState() {
+        confirmBtn.disabled = !(selectedSlot && selectedPatient && currentServicoId > 0);
+        confirmText.textContent = selectedSlot ? `Confirmar horário (${selectedSlot.time})` : 'Confirmar horário';
+    }
+
+    function selectSlotButton(btn, scrollIntoView = false) {
+        document.querySelectorAll('.slot-btn').forEach((b) => b.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+        selectedSlot = { time: btn.dataset.time, turnoId: Number(btn.dataset.turnoId), label: btn.dataset.label };
+        slotTitle.textContent = btn.dataset.label;
+        updateConfirmState();
+        if (scrollIntoView) {
+            btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        searchInput.focus();
+    }
+
+    document.querySelectorAll('.slot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => selectSlotButton(btn, false));
+    });
+
+    const autoNextSlotBtn = document.getElementById('btn-auto-next-slot');
+    if (autoNextSlotBtn) {
+        autoNextSlotBtn.addEventListener('click', () => {
+            const firstBtn = document.querySelector('.slot-btn');
+            if (firstBtn) {
+                selectSlotButton(firstBtn, true);
+            }
+        });
+    }
+
+    const toggleUnavailableBtn = document.getElementById('btn-toggle-unavailable');
+    const toggleUnavailableText = document.getElementById('btn-toggle-unavailable-text');
+    let unavailableExpanded = false;
+    if (toggleUnavailableBtn) {
+        toggleUnavailableBtn.addEventListener('click', () => {
+            unavailableExpanded = !unavailableExpanded;
+            document.querySelectorAll('.js-unavailable-details').forEach((el) => {
+                el.open = unavailableExpanded;
+            });
+            toggleUnavailableText.textContent = unavailableExpanded
+                ? 'Ocultar ocupados/encerrados'
+                : 'Mostrar ocupados/encerrados';
+        });
+    }
+
+    const selectedCard = document.getElementById('selected-patient-card');
+    const selectedNameEl = document.getElementById('sp-name');
+    const selectedMetaEl = document.getElementById('sp-meta');
+    const clearPatientBtn = document.getElementById('btn-clear-patient');
+    let acItems = [];
+    let acActiveIndex = -1;
+    let acAbort = null;
+    let acTimer = null;
+
+    function highlightMatch(text, query) {
+        const safe = esc(text);
+        const q = query.trim();
+        if (!q) return safe;
+        const escapedQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return safe.replace(new RegExp(`(${escapedQ})`, 'ig'), '<mark>$1</mark>');
+    }
+
+    function openAutocomplete() {
+        patientList.classList.add('is-open');
+        searchInput.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeAutocomplete() {
+        patientList.classList.remove('is-open');
+        searchInput.setAttribute('aria-expanded', 'false');
+        acActiveIndex = -1;
+    }
+
+    function selectPatientObj(p) {
+        selectedPatient = p;
+        selectedNameEl.textContent = p.nome;
+        selectedMetaEl.textContent = `CPF ${p.cpfFormatado}${p.idade !== null ? ' • ' + p.idade + ' anos' : ''}${p.suggestedPriorityName ? ' • ' + p.suggestedPriorityName : ''}`;
+        selectedCard.classList.add('is-visible');
+        searchInput.value = p.nome;
+        if (p.suggestedPriorityId) {
+            prioritySelect.value = String(p.suggestedPriorityId);
+        }
+        closeAutocomplete();
+        updateConfirmState();
+    }
+
+    function clearSelectedPatient() {
+        selectedPatient = null;
+        selectedCard.classList.remove('is-visible');
+        searchInput.value = '';
+        updateConfirmState();
+        searchInput.focus();
+    }
+
+    clearPatientBtn.addEventListener('click', clearSelectedPatient);
+
+    function setActiveAcItem(index) {
+        const buttons = patientList.querySelectorAll('.cimeb-ac-item');
+        if (!buttons.length) {
+            acActiveIndex = -1;
+            return;
+        }
+        acActiveIndex = (index + buttons.length) % buttons.length;
+        buttons.forEach((b, i) => b.classList.toggle('is-active', i === acActiveIndex));
+        buttons[acActiveIndex].scrollIntoView({ block: 'nearest' });
+    }
+
+    function renderPatients(items, query) {
+        acItems = items;
+        acActiveIndex = -1;
+        if (!items.length) {
+            const safeQ = esc(query);
+            patientList.innerHTML = `
+                <div class="cimeb-ac-empty">
+                    <span>Nenhum paciente encontrado${safeQ ? ` para "<strong>${safeQ}</strong>"` : ''}.</span>
+                    <button type="button" id="btn-ac-quick-new" class="cimeb-btn cimeb-btn-secondary" style="min-height:34px;font-size:13px;">+ Cadastrar novo paciente</button>
+                </div>
+            `;
+            const quickNew = document.getElementById('btn-ac-quick-new');
+            if (quickNew) {
+                quickNew.addEventListener('click', () => {
+                    closeAutocomplete();
+                    openNewPatientWithPrefill(query);
+                });
+            }
+            openAutocomplete();
+            return;
+        }
+
+        patientList.innerHTML = items.map((p, idx) => `
+            <button type="button" class="cimeb-ac-item" role="option" data-idx="${idx}">
+                <div class="cimeb-patient-top">
+                    <strong>${highlightMatch(p.nome, query)}</strong>
+                    ${p.suggestedPriorityName ? `<span class="cimeb-badge">${esc(p.suggestedPriorityName)}</span>` : ''}
+                </div>
+                <span class="cimeb-mono cimeb-muted">CPF ${highlightMatch(p.cpfFormatado, query)}${p.idade !== null ? ' • ' + p.idade + ' anos' : ''}</span>
+            </button>
+        `).join('');
+
+        patientList.querySelectorAll('.cimeb-ac-item').forEach((opt) => {
+            opt.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                const idx = Number(opt.dataset.idx);
+                if (acItems[idx]) selectPatientObj(acItems[idx]);
+            });
+        });
+        openAutocomplete();
+    }
+
+    async function runPatientSearch(q) {
+        if (acAbort) acAbort.abort();
+        acAbort = new AbortController();
+        patientList.innerHTML = '<div class="cimeb-ac-empty">Buscando...</div>';
+        openAutocomplete();
+        try {
+            const res = await fetch(`${searchUrl}?q=${encodeURIComponent(q)}&limit=8`, {
+                headers: { Accept: 'application/json' },
+                signal: acAbort.signal,
+            });
+            const data = await res.json();
+            renderPatients(data.pacientes || [], q);
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                patientList.innerHTML = '<div class="cimeb-ac-empty">Erro ao buscar pacientes.</div>';
+            }
+        }
+    }
+
+    searchInput.addEventListener('focus', () => {
+        if (!selectedPatient) {
+            runPatientSearch(searchInput.value.trim());
+        }
+    });
+
+    searchInput.addEventListener('input', () => {
+        if (selectedPatient && searchInput.value.trim() !== selectedPatient.nome) {
+            selectedPatient = null;
+            selectedCard.classList.remove('is-visible');
+            updateConfirmState();
+        }
+        clearTimeout(acTimer);
+        const q = searchInput.value.trim();
+        acTimer = setTimeout(() => runPatientSearch(q), 120);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+        if (!patientList.classList.contains('is-open')) return;
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActiveAcItem(acActiveIndex + 1);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActiveAcItem(acActiveIndex - 1);
+        } else if (e.key === 'Enter' && acActiveIndex >= 0 && acItems[acActiveIndex]) {
+            e.preventDefault();
+            selectPatientObj(acItems[acActiveIndex]);
+        } else if (e.key === 'Escape') {
+            closeAutocomplete();
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.cimeb-ac-wrap')) {
+            closeAutocomplete();
+        }
+    });
+
+    confirmBtn.addEventListener('click', async () => {
+        if (!selectedSlot || !selectedPatient) return;
+        const res = await fetch(bookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+                servicoId: currentServicoId,
+                turnoId: selectedSlot.turnoId,
+                data: currentDate,
+                hora: selectedSlot.time,
+                pacienteId: selectedPatient.id,
+                prioridadeId: Number(prioritySelect.value),
+            }),
+        });
+        const data = await res.json();
+        if (res.status === 201) {
+            window.location.reload();
+            return;
+        }
+        showFeedback('error', data.error || 'Não foi possível confirmar o agendamento.');
+    });
+
+    document.querySelectorAll('.btn-cancel-booking').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            if (!confirm('Liberar esta vaga e cancelar o agendamento?')) return;
+            const res = await fetch(cancelBaseUrl.replace('999999', btn.dataset.id), {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+            });
+            if (res.ok) window.location.reload();
+        });
+    });
+
+    const newPatientModal = document.getElementById('modal-new-patient');
+    const newPatientForm = document.getElementById('modal-patient-form');
+    const newPatientFeedback = document.getElementById('modal-patient-feedback');
+
+    function resetNewPatientModal() {
+        newPatientForm.reset();
+        newPatientFeedback.className = 'cimeb-alert';
+        newPatientFeedback.textContent = '';
+    }
+
+    function openNewPatientWithPrefill(prefill = '') {
+        resetNewPatientModal();
+        const trimmed = prefill.trim();
+        if (trimmed) {
+            if (/^[\d.\-\s]+$/.test(trimmed)) {
+                document.getElementById('mp-cpf').value = trimmed;
+            } else {
+                document.getElementById('mp-nome').value = trimmed;
+            }
+        }
+        newPatientModal.showModal();
+        (document.getElementById('mp-cpf').value ? document.getElementById('mp-nome') : document.getElementById('mp-cpf')).focus();
+    }
+
+    document.getElementById('btn-open-new-patient').addEventListener('click', () => openNewPatientWithPrefill(''));
+    newPatientForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const res = await fetch(createPacienteUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+                cpf: document.getElementById('mp-cpf').value,
+                nome: document.getElementById('mp-nome').value,
+                dataNascimento: document.getElementById('mp-nasc').value,
+                telefone: document.getElementById('mp-tel').value,
+            }),
+        });
+        const data = await res.json();
+        if ((res.status === 201 || res.status === 409) && data.paciente) {
+            selectPatientObj(data.paciente);
+            resetNewPatientModal();
+            newPatientModal.close();
+            return;
+        }
+        newPatientFeedback.className = 'cimeb-alert is-visible is-error';
+        newPatientFeedback.textContent = typeof data.error === 'object' ? Object.values(data.error).join(' ') : (data.error || 'Erro ao cadastrar.');
+    });
+
+    const waitlistModal = document.getElementById('modal-waitlist');
+    const waitlistForm = document.getElementById('modal-waitlist-form');
+    document.getElementById('btn-open-waitlist').addEventListener('click', () => {
+        waitlistForm.reset();
+        waitlistModal.showModal();
+    });
+    waitlistForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!selectedPatient) {
+            showFeedback('error', 'Selecione um paciente na busca lateral antes de registrar o encaixe.');
+            waitlistModal.close();
+            return;
+        }
+        const res = await fetch(waitlistUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+                servicoId: currentServicoId,
+                data: currentDate,
+                pacienteId: selectedPatient.id,
+                prioridadeId: Number(prioritySelect.value),
+                faixaHoraria: document.getElementById('wl-faixa').value,
+                observacao: document.getElementById('wl-obs').value,
+            }),
+        });
+        if (res.status === 201) window.location.reload();
+    });
+
+    // Live real-time refresh via Mercure
+    const mercureBase = document.body.dataset.mercureUrl;
+    if (mercureBase && typeof EventSource !== 'undefined') {
+        try {
+            const url = new URL(mercureBase, window.location.origin);
+            url.searchParams.append('topic', `/unidades/${currentUnidadeId}/agenda/${currentDate}`);
+            const es = new EventSource(url);
+            es.onmessage = () => window.location.reload();
+        } catch (err) {
+            // Non-fatal if Mercure hub is unreachable
+        }
+    }
+})();
+</script>
+{% endblock %}

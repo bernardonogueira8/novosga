@@ -65,7 +65,19 @@ class ApplicationSettingsService implements ApplicationSettingsServiceInterface
 
     public function loadBehaviorSettings(): BehaviorSettings
     {
-        return $this->getMetadataValue(self::APP_BEHAVIOR, BehaviorSettings::class);
+        /** @var Metadata|null $metadata */
+        $metadata = $this->metadataRepository->findOneBy([
+            'namespace' => self::APP_NAMESPACE,
+            'name' => self::APP_BEHAVIOR,
+        ]);
+
+        /** @var BehaviorSettings $settings */
+        $settings = $this->denormalizer->denormalize($metadata?->getValue(), BehaviorSettings::class);
+        if ($metadata === null) {
+            $settings->appointmentConfirmationDelay = 480; // 8 hours default
+        }
+
+        return $settings;
     }
 
     public function saveSettings(ApplicationSettings $settings): void

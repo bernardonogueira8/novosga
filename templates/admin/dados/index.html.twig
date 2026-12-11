@@ -8,6 +8,121 @@
 
     {% include 'flashMessages.html.twig' %}
 
+    <div class="card mb-4">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <span>
+                <i class="fa fa-clock-o me-1"></i>
+                <strong>Reinício Automático de Senhas</strong>
+            </span>
+            {% if autoReset.enabled %}
+                <span class="badge bg-success">Ativo ({{ autoReset.time }})</span>
+            {% else %}
+                <span class="badge bg-secondary">Desativado</span>
+            {% endif %}
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                Zera automaticamente os contadores de senhas diariamente no horário configurado (interpretado no fuso horário de cada unidade).
+                Atendimentos finalizados são arquivados, senhas pendentes recentes (<code>&le; {{ autoReset.pendingMaxAgeHours }}h</code>) são preservadas e pendentes antigos (<code>&gt; {{ autoReset.pendingMaxAgeHours }}h</code>) são expirados.
+            </p>
+
+            <form method="post" action="{{ path('admin_dados_auto_reset_save') }}" class="row g-3 align-items-end">
+                <input type="hidden" name="_token" value="{{ csrf_token('admin_auto_reset') }}">
+
+                <div class="col-md-4">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="auto-reset-enabled" name="enabled" value="1" {% if autoReset.enabled %}checked{% endif %}>
+                        <label class="form-check-label fw-semibold" for="auto-reset-enabled">Ativar reinício automático diário</label>
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold" for="auto-reset-time">Horário diário global</label>
+                    <input id="auto-reset-time" type="time" name="time" value="{{ autoReset.time }}" class="form-control" required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold" for="auto-reset-hours">Preservar pendentes até (horas)</label>
+                    <input id="auto-reset-hours" type="number" min="1" max="72" name="pendingMaxAgeHours" value="{{ autoReset.pendingMaxAgeHours }}" class="form-control" required>
+                </div>
+
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fa fa-save me-1"></i> Salvar
+                    </button>
+                </div>
+            </form>
+
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 pt-3 border-top">
+                <span class="small text-muted">
+                    <i class="fa fa-terminal me-1"></i>
+                    Worker Scheduler: <code>novosga:reset:auto</code> (executado automaticamente a cada minuto)
+                </span>
+                <form method="post" action="{{ path('admin_dados_auto_reset_run') }}" onsubmit="return confirm('Executar agora o reinício com preservação de pendentes recentes (<= {{ autoReset.pendingMaxAgeHours }}h) em todas as unidades ativas?');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin_auto_reset') }}">
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="fa fa-play me-1"></i> Executar agora (preservando &le; {{ autoReset.pendingMaxAgeHours }}h)
+                    </button>
+                </form>
+            </div>
+
+            {% if unitStatuses is not empty %}
+                <div class="table-responsive mt-3">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Unidade</th>
+                                <th>Fuso Horário</th>
+                                <th>Última Execução</th>
+                                <th>Status</th>
+                                <th class="text-end">Arquivados</th>
+                                <th class="text-end">Expirados (&gt;{{ autoReset.pendingMaxAgeHours }}h)</th>
+                                <th class="text-end">Preservados (&le;{{ autoReset.pendingMaxAgeHours }}h)</th>
+                                <th>Próxima Prevista</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in unitStatuses %}
+                                <tr>
+                                    <td><strong>{{ row.unidade.nome }}</strong></td>
+                                    <td><code>{{ row.timezone }}</code></td>
+                                    <td>
+                                        {% if row.lastRun and row.lastRun.executedAt %}
+                                            {{ row.lastRun.executedAt|date('d/m/Y H:i', row.timezone) }}
+                                        {% else %}
+                                            <span class="text-muted">Nunca executado</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if row.lastRun %}
+                                            {% if row.lastRun.status == 'ok' %}
+                                                <span class="badge bg-success">OK</span>
+                                            {% else %}
+                                                <span class="badge bg-danger" title="{{ row.lastRun.error }}">Erro</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge bg-secondary">Pendente</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">{{ row.lastRun ? row.lastRun.archivedCount : '-' }}</td>
+                                    <td class="text-end">{{ row.lastRun ? row.lastRun.expiredPendingCount : '-' }}</td>
+                                    <td class="text-end">{{ row.lastRun ? row.lastRun.preservedPendingCount : '-' }}</td>
+                                    <td>
+                                        {% if autoReset.enabled %}
+                                            {{ row.nextRun|date('d/m/Y H:i') }}
+                                        {% else %}
+                                            <span class="text-muted">Desativado</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header text-white bg-danger">
             <i class="fa fa-warning"></i> 

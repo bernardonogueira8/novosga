@@ -95,4 +95,45 @@ class ClienteRepository extends ServiceEntityRepository implements ClienteReposi
             ->getQuery()
             ->getResult();
     }
+
+    public function findOneByCpf(string $cpfDigits): ?ClienteInterface
+    {
+        return $this
+            ->createQueryBuilder('e')
+            ->where("REGEX_REPLACE(e.documento, '[^0-9]', '') = :cpf")
+            ->setParameter('cpf', $cpfDigits)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /** @return ClienteInterface[] */
+    public function searchPacientes(string $term, int $limit = 10): array
+    {
+        $trimmed = trim($term);
+        if ($trimmed === '') {
+            return [];
+        }
+
+        $qb = $this
+            ->createQueryBuilder('e')
+            ->orderBy('e.nome', 'ASC')
+            ->setMaxResults(max(1, min($limit, 50)));
+
+        $digits = preg_replace('/\D+/', '', $trimmed) ?? '';
+        $namePattern = '%' . mb_strtolower($trimmed) . '%';
+
+        if (strlen($digits) >= 3) {
+            $qb
+                ->where("LOWER(e.nome) LIKE :name OR REGEX_REPLACE(e.documento, '[^0-9]', '') LIKE :digits")
+                ->setParameter('name', $namePattern)
+                ->setParameter('digits', '%' . $digits . '%');
+        } else {
+            $qb
+                ->where('LOWER(e.nome) LIKE :name')
+                ->setParameter('name', $namePattern);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
 }

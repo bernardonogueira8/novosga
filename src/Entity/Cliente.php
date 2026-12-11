@@ -37,7 +37,7 @@ class Cliente implements ClienteInterface
     #[ORM\SequenceGenerator(sequenceName: "clientes_id_seq", allocationSize: 1, initialValue: 1)]
     protected ?int $id = null;
 
-    #[ORM\Column(length: 60)]
+    #[ORM\Column(length: 150)]
     private ?string $nome = null;
 
     #[ORM\Column(length: 30, unique: true)]

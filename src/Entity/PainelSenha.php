@@ -70,6 +70,15 @@ class PainelSenha implements PainelSenhaInterface
     #[ORM\Column(length: 30)]
     private ?string $documentoCliente = null;
 
+    #[ORM\Column(name: 'nome_usuario', length: 120, nullable: true)]
+    private ?string $nomeUsuario = null;
+
+    #[ORM\Column(name: 'perfil_usuario', length: 80, nullable: true)]
+    private ?string $perfilUsuario = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $departamento = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -226,6 +235,42 @@ class PainelSenha implements PainelSenhaInterface
         return $this;
     }
 
+    public function getNomeUsuario(): ?string
+    {
+        return $this->nomeUsuario;
+    }
+
+    public function setNomeUsuario(?string $nomeUsuario): static
+    {
+        $this->nomeUsuario = $nomeUsuario;
+
+        return $this;
+    }
+
+    public function getPerfilUsuario(): ?string
+    {
+        return $this->perfilUsuario;
+    }
+
+    public function setPerfilUsuario(?string $perfilUsuario): static
+    {
+        $this->perfilUsuario = $perfilUsuario;
+
+        return $this;
+    }
+
+    public function getDepartamento(): ?string
+    {
+        return $this->departamento;
+    }
+
+    public function setDepartamento(?string $departamento): static
+    {
+        $this->departamento = $departamento;
+
+        return $this;
+    }
+
     public function getSenhaFormatada(): string
     {
         $numbers = str_pad((string) $this->getNumeroSenha(), 3, '0', STR_PAD_LEFT);
@@ -247,6 +292,9 @@ class PainelSenha implements PainelSenhaInterface
            'corPrioridade' => $this->getCorPrioridade(),
            'nomeCliente' => $this->getNomeCliente(),
            'documentoCliente' => $this->getDocumentoCliente(),
+           'nomeUsuario' => $this->getNomeUsuario(),
+           'perfilUsuario' => $this->getPerfilUsuario(),
+           'departamento' => $this->getDepartamento(),
            'servico' => [
                 'id' => $this->getServico()->getId(),
                 'nome' => $this->getServico()->getNome(),

@@ -862,6 +862,110 @@
                 <source>label.notes</source>
                 <target>Observação</target>
             </trans-unit>
+            <trans-unit id="admin.menu.extra_modules">
+                <source>admin.menu.extra_modules</source>
+                <target>Módulos Extras</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.title">
+                <source>admin.extra_modules.title</source>
+                <target>Módulos Extras</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.subtitle">
+                <source>admin.extra_modules.subtitle</source>
+                <target>Active y configure módulos adicionales por unidad o para todas las unidades</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.saved_success">
+                <source>admin.extra_modules.saved_success</source>
+                <target>¡Configuración de módulos extras guardada con éxito!</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.detailed_scheduling.title">
+                <source>admin.extra_modules.detailed_scheduling.title</source>
+                <target>Agenda Detallada (Hospitalaria)</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.detailed_scheduling.description">
+                <source>admin.extra_modules.detailed_scheduling.description</source>
+                <target>Al activar para una unidad (o todas), el módulo de agenda nativo se oculta automáticamente del menú en esa unidad.</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.detailed_scheduling.scope">
+                <source>admin.extra_modules.detailed_scheduling.scope</source>
+                <target>Alcance de activación</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.detailed_scheduling.units">
+                <source>admin.extra_modules.detailed_scheduling.units</source>
+                <target>Unidades habilitadas</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.detailed_scheduling.allow_spontaneous">
+                <source>admin.extra_modules.detailed_scheduling.allow_spontaneous</source>
+                <target>Permitir demanda espontánea como excepción</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.detailed_scheduling.allow_spontaneous_help">
+                <source>admin.extra_modules.detailed_scheduling.allow_spontaneous_help</source>
+                <target>Mantiene la atención agendada como regla, permitiendo excepciones en recepción.</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.scope.disabled">
+                <source>admin.extra_modules.scope.disabled</source>
+                <target>Desactivado</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.scope.all_units">
+                <source>admin.extra_modules.scope.all_units</source>
+                <target>Todas las unidades</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.scope.specific_units">
+                <source>admin.extra_modules.scope.specific_units</source>
+                <target>Unidades específicas</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.title">
+                <source>admin.extra_modules.cpf_lookup.title</source>
+                <target>Integración API de Consulta por CPF (Opcional)</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.description">
+                <source>admin.extra_modules.cpf_lookup.description</source>
+                <target>Cuando está habilitada, la consulta de CPF busca en la API externa si el paciente no existe en la base local.</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.enabled">
+                <source>admin.extra_modules.cpf_lookup.enabled</source>
+                <target>Habilitar consulta externa por CPF</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.url">
+                <source>admin.extra_modules.cpf_lookup.url</source>
+                <target>URL de la API (use {cpf} como marcador)</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.auth_header">
+                <source>admin.extra_modules.cpf_lookup.auth_header</source>
+                <target>Encabezado de autenticación</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.auth_token">
+                <source>admin.extra_modules.cpf_lookup.auth_token</source>
+                <target>Token / Clave de la API</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.token_configured">
+                <source>admin.extra_modules.cpf_lookup.token_configured</source>
+                <target>Token configurado (deje en blanco para mantener el actual).</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.clear_token">
+                <source>admin.extra_modules.cpf_lookup.clear_token</source>
+                <target>Eliminar token guardado</target>
+            </trans-unit>
+            <trans-unit id="admin.extra_modules.cpf_lookup.timeout">
+                <source>admin.extra_modules.cpf_lookup.timeout</source>
+                <target>Timeout (segundos)</target>
+            </trans-unit>
+            <trans-unit id="error.invalid_cpf">
+                <source>error.invalid_cpf</source>
+                <target>CPF inválido.</target>
+            </trans-unit>
+            <trans-unit id="error.invalid_phone">
+                <source>error.invalid_phone</source>
+                <target>Teléfono inválido.</target>
+            </trans-unit>
+            <trans-unit id="error.invalid_birth_date">
+                <source>error.invalid_birth_date</source>
+                <target>Fecha de nacimiento inválida.</target>
+            </trans-unit>
+            <trans-unit id="error.paciente_cpf_exists">
+                <source>error.paciente_cpf_exists</source>
+                <target>Ya existe un paciente registrado con este CPF.</target>
+            </trans-unit>
         </body>
     </file>
 </xliff>

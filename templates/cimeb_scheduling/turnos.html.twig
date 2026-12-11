@@ -1,0 +1,185 @@
+{% extends 'cimeb_scheduling/base.html.twig' %}
+
+{% block page_title %}Configurar Turnos{% endblock %}
+{% block header_title %}Configuração de Turno e Vagas{% endblock %}
+{% block header_badge %}<span class="cimeb-badge">Divisão automática</span>{% endblock %}
+
+{% block content %}
+<div class="cimeb-grid-12">
+    <section class="cimeb-card cimeb-col-5" aria-label="Regras do turno">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">{{ edit ? 'Editar turno' : 'Regras do turno' }}</h2>
+                <p class="cimeb-muted">Informe início, fim e número de vagas para dividir automaticamente por hora.</p>
+            </div>
+        </header>
+
+        <form method="post" action="{{ path('cimeb_scheduling_turnos_save') }}" id="turno-form" style="display:flex;flex-direction:column;gap:14px;">
+            <input type="hidden" name="_token" value="{{ csrf_token('cimeb_scheduling') }}">
+            <input type="hidden" name="id" value="{{ edit ? edit.id : '' }}">
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="turno-servico">Serviço de atendimento</label>
+                <select id="turno-servico" name="servico" class="cimeb-input" required>
+                    <option value="">Selecione...</option>
+                    {% for s in servicos %}
+                        <option value="{{ s.id }}" {% if edit and edit.servico.id == s.id %}selected{% endif %}>{{ s.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="turno-nome">Nome do turno</label>
+                <input id="turno-nome" name="nome" class="cimeb-input" maxlength="60" placeholder="Ex.: Manhã" value="{{ edit ? edit.nome : '' }}" required>
+            </div>
+
+            <div class="cimeb-row-2">
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="turno-inicio">Início (hora)</label>
+                    <input id="turno-inicio" name="inicio" type="number" min="0" max="23" class="cimeb-input cimeb-tabular" value="{{ edit ? edit.horaInicioInt : 8 }}" required>
+                </div>
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="turno-fim">Final (hora)</label>
+                    <input id="turno-fim" name="fim" type="number" min="1" max="24" class="cimeb-input cimeb-tabular" value="{{ edit ? edit.horaFimInt : 12 }}" required>
+                </div>
+            </div>
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="turno-vagas">Número total de vagas no turno</label>
+                <input id="turno-vagas" name="vagas" type="number" min="1" max="1440" class="cimeb-input cimeb-tabular" value="{{ edit ? edit.totalVagas : 16 }}" required>
+                <span id="turno-resumo" class="cimeb-muted cimeb-tabular"></span>
+            </div>
+
+            <div class="cimeb-field">
+                <span class="cimeb-label">Dias da semana</span>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                    {% for n, label in dias %}
+                        <label style="display:inline-flex;align-items:center;gap:6px;">
+                            <input type="checkbox" name="dias[]" value="{{ n }}"
+                                {% if edit ? n in edit.diasSemana : n in [1, 2, 3, 4, 5] %}checked{% endif %}>
+                            {{ label }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="turno-local">Local / sala (opcional)</label>
+                <select id="turno-local" name="local" class="cimeb-input">
+                    <option value="">—</option>
+                    {% for l in locais %}
+                        <option value="{{ l.id }}" {% if edit and edit.local and edit.local.id == l.id %}selected{% endif %}>{{ l.nome }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <label style="display:inline-flex;align-items:center;gap:8px;">
+                <input type="checkbox" name="ativo" value="1" {% if not edit or edit.ativo %}checked{% endif %}>
+                Turno ativo
+            </label>
+
+            <div style="display:flex;gap:10px;">
+                <button type="submit" class="cimeb-btn cimeb-btn-primary">
+                    <span class="material-symbols-outlined" style="font-size:18px;">auto_awesome</span>
+                    Salvar turno
+                </button>
+                {% if edit %}
+                    <a href="{{ path('cimeb_scheduling_turnos_index') }}" class="cimeb-btn cimeb-btn-secondary">Cancelar</a>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+
+    <section class="cimeb-card cimeb-col-7" aria-label="Pré-visualização da grade">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">Pré-visualização da grade por hora</h2>
+                <p id="preview-sub" class="cimeb-muted cimeb-tabular"></p>
+            </div>
+        </header>
+        <div id="preview-blocks" class="cimeb-list"></div>
+    </section>
+
+    <section class="cimeb-card cimeb-col-12" aria-label="Turnos cadastrados">
+        <header class="cimeb-card-header">
+            <h2 class="cimeb-card-title">Turnos cadastrados em {{ unidade.nome }}</h2>
+        </header>
+        {% if turnos is empty %}
+            <p class="cimeb-muted">Nenhum turno cadastrado ainda.</p>
+        {% else %}
+            <div class="cimeb-list">
+                {% for t in turnos %}
+                    <article class="cimeb-patient-card">
+                        <div class="cimeb-patient-top">
+                            <strong>{{ t.servico.nome }} — {{ t.nome }}</strong>
+                            <span class="cimeb-badge {{ t.ativo ? 'cimeb-badge-success' : 'cimeb-badge-neutral' }}">{{ t.ativo ? 'Ativo' : 'Inativo' }}</span>
+                        </div>
+                        <div class="cimeb-muted cimeb-tabular">
+                            {{ '%02d:00'|format(t.horaInicioInt) }} – {{ '%02d:00'|format(t.horaFimInt) }}
+                            • {{ t.totalVagas }} vagas
+                            • {% for d in t.diasSemana %}{{ dias[d] }}{{ not loop.last ? ', ' : '' }}{% endfor %}
+                            {% if t.local %}• {{ t.local.nome }}{% endif %}
+                        </div>
+                        <div style="display:flex;gap:8px;">
+                            <a class="cimeb-btn cimeb-btn-secondary" style="min-height:34px;" href="{{ path('cimeb_scheduling_turnos_index', {edit: t.id}) }}">Editar</a>
+                            <form method="post" action="{{ path('cimeb_scheduling_turnos_delete', {id: t.id}) }}" onsubmit="return confirm('Remover este turno?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cimeb_scheduling') }}">
+                                <button type="submit" class="cimeb-btn cimeb-btn-secondary" style="min-height:34px;">Remover</button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    const previewUrl = '{{ path('cimeb_scheduling_turnos_preview') }}';
+    const inicio = document.getElementById('turno-inicio');
+    const fim = document.getElementById('turno-fim');
+    const vagas = document.getElementById('turno-vagas');
+    const resumo = document.getElementById('turno-resumo');
+    const sub = document.getElementById('preview-sub');
+    const container = document.getElementById('preview-blocks');
+
+    function esc(v) {
+        return String(v).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
+
+    async function refresh() {
+        const qs = new URLSearchParams({inicio: inicio.value, fim: fim.value, vagas: vagas.value});
+        const res = await fetch(previewUrl + '?' + qs.toString(), {headers: {Accept: 'application/json'}});
+        const data = await res.json();
+
+        if (!res.ok) {
+            resumo.textContent = data.error || 'Parâmetros inválidos.';
+            sub.textContent = '';
+            container.innerHTML = '';
+            return;
+        }
+
+        const hours = data.blocks.length;
+        const avg = (Number(vagas.value) / hours).toFixed(1).replace('.0', '');
+        resumo.textContent = 'Resultado automático: ' + avg + ' vagas por hora';
+        sub.textContent = hours + ' horas de atendimento • ' + vagas.value + ' vagas distribuídas automaticamente';
+        container.innerHTML = data.blocks.map((b) => `
+            <div class="cimeb-patient-card">
+                <div class="cimeb-patient-top">
+                    <strong class="cimeb-tabular">${esc(b.label)}</strong>
+                    <span class="cimeb-badge">${b.count} vagas</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    ${b.times.map((t) => `<span class="cimeb-badge cimeb-badge-neutral cimeb-tabular">${esc(t)}</span>`).join('')}
+                </div>
+            </div>`).join('');
+    }
+
+    [inicio, fim, vagas].forEach((el) => el.addEventListener('input', refresh));
+    refresh();
+})();
+</script>
+{% endblock %}

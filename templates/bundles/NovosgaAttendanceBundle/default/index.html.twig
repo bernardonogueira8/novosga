@@ -1,0 +1,366 @@
+{% extends '@!NovosgaAttendance/default/index.html.twig' %}
+
+{% block body %}
+    {{ parent() }}
+
+    {# Floating/inline Return Scheduling Banner & Modal (2-click +1m/+2m/+3m + mini-calendar + Manhã/Tarde) #}
+    <div id="cimeb-att-return-bar" class="alert alert-light border border-primary d-none align-items-center justify-content-between flex-wrap gap-2 mt-3" role="region" aria-label="Agendamento rápido de retorno">
+        <div class="d-flex align-items-center gap-2">
+            <i class="fa fa-calendar-plus-o text-primary fs-5" aria-hidden="true"></i>
+            <div>
+                <strong id="cimeb-att-return-label">Retorno rápido do paciente em atendimento</strong>
+                <div id="cimeb-att-return-status" class="small text-muted">Agende o próximo retorno em 2 cliques (+1m, +2m ou +3m).</div>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-primary btn-sm js-open-att-return" data-months="1">
+                <i class="fa fa-calendar-check-o me-1"></i> Retorno +1 mês
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm js-open-att-return" data-months="2">
+                +2 meses
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm js-open-att-return" data-months="3">
+                +3 meses
+            </button>
+            <a href="{{ path('cimeb_scheduling_calendario_index') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fa fa-calendar me-1"></i> Agenda Detalhada
+            </a>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-att-return" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title mb-0" id="att-rs-title">Agendar Retorno</h5>
+                        <small class="text-muted" id="att-rs-subtitle">Escolha o espaçamento, o dia disponível e clique no horário (Manhã ou Tarde).</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="att-rs-feedback" class="alert d-none py-2 px-3 small"></div>
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                        <div class="btn-group" role="group" aria-label="Espaçamento rápido">
+                            <button type="button" class="btn btn-outline-primary btn-sm att-rs-offset active" data-months="1">+1 mês</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm att-rs-offset" data-months="2">+2 meses</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm att-rs-offset" data-months="3">+3 meses</button>
+                        </div>
+
+                        <select id="att-rs-servico" class="form-select form-select-sm" style="width:auto;min-width:220px;"></select>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="border rounded p-2">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <button type="button" id="att-rs-prev" class="btn btn-outline-secondary btn-sm">&lsaquo;</button>
+                                    <strong id="att-rs-month-label" class="small">Carregando...</strong>
+                                    <button type="button" id="att-rs-next" class="btn btn-outline-secondary btn-sm">&rsaquo;</button>
+                                </div>
+                                <div class="cimeb-att-cal-grid mb-1">
+                                    <div class="cimeb-att-cal-head">Seg</div>
+                                    <div class="cimeb-att-cal-head">Ter</div>
+                                    <div class="cimeb-att-cal-head">Qua</div>
+                                    <div class="cimeb-att-cal-head">Qui</div>
+                                    <div class="cimeb-att-cal-head">Sex</div>
+                                    <div class="cimeb-att-cal-head">Sáb</div>
+                                    <div class="cimeb-att-cal-head">Dom</div>
+                                </div>
+                                <div id="att-rs-days" class="cimeb-att-cal-grid"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div id="att-rs-day-heading" class="fw-bold text-primary small mb-2">Selecione um dia disponível</div>
+                            <div id="att-rs-periods" class="d-flex flex-column gap-2">
+                                <p class="text-muted small mb-0">Escolha um dia verde ou amarelo no calendário.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .cimeb-att-cal-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; }
+        .cimeb-att-cal-head { text-align:center; font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; }
+        .cimeb-att-day { border:1px solid transparent; border-radius:6px; padding:5px 2px; text-align:center; font-size:12px; font-weight:600; background:#f1f5f9; color:#0f172a; display:flex; flex-direction:column; align-items:center; line-height:1.15; }
+        .cimeb-att-day.is-out { opacity:.25; pointer-events:none; }
+        .cimeb-att-day.is-disabled { opacity:.4; cursor:not-allowed; }
+        .cimeb-att-day.is-free { background:#dcfce7; color:#166534; border-color:#86efac; cursor:pointer; }
+        .cimeb-att-day.is-low { background:#fef3c7; color:#92400e; border-color:#fcd34d; cursor:pointer; }
+        .cimeb-att-day.is-selected { background:#00689d; color:#fff; border-color:#00689d; }
+        .cimeb-att-day small { font-size:10px; opacity:.85; }
+        .cimeb-att-period { border:1px solid #e2e8f0; border-radius:8px; padding:10px; background:#f8fafc; }
+        .cimeb-att-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    </style>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+    (function () {
+        const servicesUrl = '{{ path('cimeb_attendance_return_services') }}';
+        const availUrl = '{{ path('cimeb_attendance_return_availability') }}';
+        const slotsUrl = '{{ path('cimeb_attendance_return_day_slots') }}';
+        const bookUrl = '{{ path('cimeb_attendance_return_book') }}';
+
+        const bar = document.getElementById('cimeb-att-return-bar');
+        const barLabel = document.getElementById('cimeb-att-return-label');
+        const barStatus = document.getElementById('cimeb-att-return-status');
+        const modalEl = document.getElementById('modal-att-return');
+        const titleEl = document.getElementById('att-rs-title');
+        const feedbackEl = document.getElementById('att-rs-feedback');
+        const servicoSelect = document.getElementById('att-rs-servico');
+        const monthLabelEl = document.getElementById('att-rs-month-label');
+        const daysEl = document.getElementById('att-rs-days');
+        const dayHeadingEl = document.getElementById('att-rs-day-heading');
+        const periodsEl = document.getElementById('att-rs-periods');
+
+        let bsModal = null;
+        let todayIso = new Date().toISOString().slice(0, 10);
+        let servicesLoaded = false;
+        let rsYear = Number(todayIso.slice(0, 4));
+        let rsMonth = Number(todayIso.slice(5, 7));
+        let rsSelectedDate = null;
+        let currentPatient = null;
+
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+        }
+
+        function getActiveAtendimento() {
+            const root = document.getElementById('attendance');
+            return root && root.__vue__ ? root.__vue__.atendimento : null;
+        }
+
+        function syncReturnBar() {
+            const att = getActiveAtendimento();
+            if (att && att.cliente && att.cliente.id) {
+                if (!currentPatient || currentPatient.id !== att.cliente.id) {
+                    currentPatient = {
+                        id: att.cliente.id,
+                        nome: att.cliente.nome || 'Paciente',
+                        servicoId: att.servico ? att.servico.id : 0,
+                        prioridadeId: att.prioridade ? att.prioridade.id : 0,
+                    };
+                    barLabel.textContent = `Retorno rápido — ${currentPatient.nome}`;
+                    barStatus.textContent = 'Agende o próximo retorno em 2 cliques (+1m, +2m ou +3m).';
+                }
+                bar.classList.remove('d-none');
+                bar.classList.add('d-flex');
+            } else {
+                bar.classList.add('d-none');
+                bar.classList.remove('d-flex');
+            }
+        }
+
+        // Place bar right inside #attendance above waiting queues & watch Vue state
+        const attRoot = document.getElementById('attendance');
+        if (attRoot) {
+            const bottom = attRoot.querySelector('.bottom');
+            if (bottom && bottom.parentNode) {
+                bottom.parentNode.insertBefore(bar, bottom);
+            }
+        }
+        setInterval(syncReturnBar, 700);
+        syncReturnBar();
+
+        function addMonthsIso(baseIso, months) {
+            const [y, m, d] = baseIso.split('-').map(Number);
+            const dt = new Date(Date.UTC(y, m - 1 + months, d));
+            const yy = dt.getUTCFullYear();
+            const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+            const dd = String(dt.getUTCDate()).padStart(2, '0');
+            return { year: yy, month: dt.getUTCMonth() + 1, iso: `${yy}-${mm}-${dd}` };
+        }
+
+        function formatIsoBr(iso) {
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        async function ensureServicesLoaded() {
+            if (servicesLoaded) return;
+            const res = await fetch(servicesUrl, { headers: { Accept: 'application/json' } });
+            const data = await res.json();
+            if (data.today) todayIso = data.today;
+            servicoSelect.innerHTML = (data.servicos || []).map((s) =>
+                `<option value="${s.id}">${esc(s.nome)}</option>`
+            ).join('');
+            servicesLoaded = true;
+        }
+
+        async function openReturnModal(monthsOffset) {
+            const att = getActiveAtendimento();
+            if (!att || !att.cliente || !att.cliente.id) return;
+            currentPatient = {
+                id: att.cliente.id,
+                nome: att.cliente.nome || 'Paciente',
+                servicoId: att.servico ? att.servico.id : 0,
+                prioridadeId: att.prioridade ? att.prioridade.id : 0,
+            };
+
+            await ensureServicesLoaded();
+            if (currentPatient.servicoId > 0) {
+                servicoSelect.value = String(currentPatient.servicoId);
+            }
+            titleEl.textContent = `Agendar Retorno — ${currentPatient.nome}`;
+            feedbackEl.className = 'alert d-none py-2 px-3 small';
+            feedbackEl.textContent = '';
+
+            document.querySelectorAll('.att-rs-offset').forEach((b) => {
+                b.classList.toggle('active', Number(b.dataset.months) === monthsOffset);
+            });
+
+            if (!bsModal && window.bootstrap && window.bootstrap.Modal) {
+                bsModal = new window.bootstrap.Modal(modalEl);
+            }
+            if (bsModal) bsModal.show();
+
+            const target = addMonthsIso(todayIso, monthsOffset);
+            loadMonth(target.year, target.month, target.iso);
+        }
+
+        async function loadMonth(year, month, targetIso = '') {
+            rsYear = year;
+            rsMonth = month;
+            monthLabelEl.textContent = 'Carregando...';
+            daysEl.innerHTML = '';
+            periodsEl.innerHTML = '<p class="text-muted small mb-0">Buscando datas disponíveis...</p>';
+
+            const srvId = Number(servicoSelect.value || 0);
+            const res = await fetch(
+                `${availUrl}?servico=${srvId}&ano=${year}&mes=${month}&alvo=${encodeURIComponent(targetIso)}`,
+                { headers: { Accept: 'application/json' } },
+            );
+            const data = await res.json();
+            monthLabelEl.textContent = data.monthLabel || `${month}/${year}`;
+            rsSelectedDate = data.suggestedDate || null;
+
+            daysEl.innerHTML = (data.days || []).map((d) => {
+                const ok = d.inMonth && d.freeSlots > 0 && d.date >= todayIso;
+                let cls = 'cimeb-att-day';
+                if (!d.inMonth) cls += ' is-out';
+                else if (!ok) cls += ' is-disabled';
+                else if (d.status === 'poucas_vagas') cls += ' is-low';
+                else cls += ' is-free';
+                if (d.date === rsSelectedDate) cls += ' is-selected';
+                return `<button type="button" class="${cls}" ${ok ? '' : 'disabled'} data-date="${d.date}">
+                    <span>${d.day || ''}</span>${ok ? `<small>${d.freeSlots}</small>` : ''}
+                </button>`;
+            }).join('');
+
+            daysEl.querySelectorAll('.cimeb-att-day:not([disabled])').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    rsSelectedDate = btn.dataset.date;
+                    daysEl.querySelectorAll('.cimeb-att-day').forEach((b) => b.classList.toggle('is-selected', b.dataset.date === rsSelectedDate));
+                    loadDaySlots(rsSelectedDate);
+                });
+            });
+
+            if (rsSelectedDate) {
+                loadDaySlots(rsSelectedDate);
+            } else {
+                dayHeadingEl.textContent = 'Sem vagas disponíveis neste mês';
+                periodsEl.innerHTML = '<p class="text-muted small mb-0">Use +1m, +2m, +3m ou as setas para navegar.</p>';
+            }
+        }
+
+        async function loadDaySlots(dateIso) {
+            dayHeadingEl.textContent = `Horários livres em ${formatIsoBr(dateIso)}`;
+            periodsEl.innerHTML = '<p class="text-muted small mb-0">Carregando horários...</p>';
+
+            const srvId = Number(servicoSelect.value || 0);
+            const res = await fetch(`${slotsUrl}?servico=${srvId}&data=${encodeURIComponent(dateIso)}`, {
+                headers: { Accept: 'application/json' },
+            });
+            const data = await res.json();
+
+            const sections = [
+                { label: 'Manhã', items: data.manha || [] },
+                { label: 'Tarde', items: data.tarde || [] },
+                { label: 'Noite', items: data.noite || [] },
+            ].filter((s) => s.items.length > 0 || s.label !== 'Noite');
+
+            if ((data.totalFree || 0) === 0) {
+                periodsEl.innerHTML = '<p class="text-muted small mb-0">Nenhuma vaga livre nesta data.</p>';
+                return;
+            }
+
+            periodsEl.innerHTML = sections.map((sec) => `
+                <div class="cimeb-att-period">
+                    <div class="d-flex justify-content-between align-items-center small fw-bold">
+                        <span>${sec.label}</span>
+                        <span class="badge ${sec.items.length ? 'bg-success' : 'bg-secondary'}">${sec.items.length} livre(s)</span>
+                    </div>
+                    ${sec.items.length
+                        ? `<div class="cimeb-att-chips">${sec.items.map((sl) =>
+                            `<button type="button" class="btn btn-outline-primary btn-sm fw-bold att-book-chip" data-time="${esc(sl.time)}" data-turno-id="${sl.turnoId}">${esc(sl.time)}</button>`
+                        ).join('')}</div>`
+                        : '<div class="text-muted small mt-1">Sem vagas livres neste período.</div>'}
+                </div>
+            `).join('');
+
+            periodsEl.querySelectorAll('.att-book-chip').forEach((chip) => {
+                chip.addEventListener('click', () => confirmReturn(dateIso, chip.dataset.time, Number(chip.dataset.turnoId), chip));
+            });
+        }
+
+        async function confirmReturn(dateIso, time, turnoId, btn) {
+            if (!currentPatient) return;
+            btn.disabled = true;
+            const res = await fetch(bookUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    pacienteId: currentPatient.id,
+                    servicoId: Number(servicoSelect.value || currentPatient.servicoId),
+                    turnoId: turnoId,
+                    prioridadeId: currentPatient.prioridadeId,
+                    data: dateIso,
+                    hora: time,
+                }),
+            });
+            const data = await res.json();
+            if (res.status === 201) {
+                if (bsModal) bsModal.hide();
+                barStatus.innerHTML = `<span class="text-success fw-semibold">Retorno agendado para ${esc(data.dataBr)} às ${esc(data.hora)} (${esc(data.servicoNome)})!</span>`;
+                return;
+            }
+            btn.disabled = false;
+            feedbackEl.className = 'alert alert-danger py-2 px-3 small';
+            feedbackEl.textContent = data.error || 'Não foi possível agendar o retorno.';
+        }
+
+        document.querySelectorAll('.js-open-att-return').forEach((btn) => {
+            btn.addEventListener('click', () => openReturnModal(Number(btn.dataset.months || 1)));
+        });
+
+        document.querySelectorAll('.att-rs-offset').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.att-rs-offset').forEach((b) => b.classList.remove('active'));
+                btn.classList.add('active');
+                const target = addMonthsIso(todayIso, Number(btn.dataset.months || 1));
+                loadMonth(target.year, target.month, target.iso);
+            });
+        });
+
+        servicoSelect.addEventListener('change', () => loadMonth(rsYear, rsMonth, rsSelectedDate || ''));
+        document.getElementById('att-rs-prev').addEventListener('click', () => {
+            const d = new Date(Date.UTC(rsYear, rsMonth - 2, 1));
+            loadMonth(d.getUTCFullYear(), d.getUTCMonth() + 1, '');
+        });
+        document.getElementById('att-rs-next').addEventListener('click', () => {
+            const d = new Date(Date.UTC(rsYear, rsMonth, 1));
+            loadMonth(d.getUTCFullYear(), d.getUTCMonth() + 1, '');
+        });
+    })();
+    </script>
+{% endblock %}

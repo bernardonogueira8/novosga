@@ -1,0 +1,428 @@
+:root {
+    --cimeb-primary: #004F79;
+    --cimeb-on-primary: #FFFFFF;
+    --cimeb-primary-container: #00689D;
+    --cimeb-on-primary-container: #FFFFFF;
+    --cimeb-secondary: #486177;
+    --cimeb-secondary-container: #E7F2FF;
+    --cimeb-on-secondary-container: #003351;
+    --cimeb-success: #146C2E;
+    --cimeb-success-container: #E6F4EA;
+    --cimeb-on-success-container: #0D5322;
+    --cimeb-warning: #8C4F00;
+    --cimeb-warning-container: #FFEEE1;
+    --cimeb-on-warning-container: #6B3B00;
+    --cimeb-error: #BA1A1A;
+    --cimeb-error-container: #FFDAD6;
+    --cimeb-on-error-container: #93000A;
+    --cimeb-surface: #F7F9FE;
+    --cimeb-surface-lowest: #FFFFFF;
+    --cimeb-surface-low: #F2F3F8;
+    --cimeb-surface-container: #ECEEF3;
+    --cimeb-surface-high: #E6E8ED;
+    --cimeb-on-surface: #191C1F;
+    --cimeb-on-surface-variant: #40484F;
+    --cimeb-outline: #707880;
+    --cimeb-outline-variant: #C0C7D0;
+
+    --cimeb-font-headline: "Red Hat Text", system-ui, -apple-system, sans-serif;
+    --cimeb-font-body: "Instrument Sans", system-ui, -apple-system, sans-serif;
+    --cimeb-font-mono: "Source Code Pro", ui-monospace, monospace;
+
+    --cimeb-radius-sm: 4px;
+    --cimeb-radius-default: 8px;
+    --cimeb-radius-md: 12px;
+    --cimeb-radius-lg: 16px;
+    --cimeb-radius-full: 9999px;
+
+    --cimeb-transition-fast: 120ms ease-out;
+    --cimeb-transition-enter: 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body.cimeb-body {
+    margin: 0;
+    background-color: var(--cimeb-surface);
+    color: var(--cimeb-on-surface);
+    font-family: var(--cimeb-font-body);
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+
+.cimeb-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+.cimeb-mono {
+    font-family: var(--cimeb-font-mono);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.cimeb-shell {
+    display: flex;
+    min-height: 100vh;
+    background: var(--cimeb-surface);
+}
+
+.cimeb-sidebar {
+    width: 256px;
+    flex-shrink: 0;
+    background: var(--cimeb-surface-lowest);
+    border-right: 1px solid var(--cimeb-outline-variant);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.cimeb-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px;
+    text-decoration: none;
+    color: inherit;
+}
+
+.cimeb-brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--cimeb-radius-md);
+    background: var(--cimeb-primary-container);
+    color: var(--cimeb-on-primary-container);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cimeb-brand-title {
+    font-family: var(--cimeb-font-headline);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 20px;
+}
+
+.cimeb-brand-sub {
+    font-size: 12px;
+    color: var(--cimeb-on-surface-variant);
+}
+
+.cimeb-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 16px;
+}
+
+.cimeb-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: var(--cimeb-radius-md);
+    text-decoration: none;
+    color: var(--cimeb-on-surface-variant);
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color var(--cimeb-transition-fast), color var(--cimeb-transition-fast);
+}
+
+.cimeb-nav-item:hover:not(.is-disabled) {
+    background: var(--cimeb-surface-low);
+    color: var(--cimeb-on-surface);
+}
+
+.cimeb-nav-item.is-active {
+    background: var(--cimeb-secondary-container);
+    color: var(--cimeb-on-secondary-container);
+}
+
+.cimeb-nav-item.is-disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.cimeb-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cimeb-unit-box {
+    border-radius: var(--cimeb-radius-md);
+    background: var(--cimeb-surface-low);
+    border: 1px solid var(--cimeb-outline-variant);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cimeb-unit-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cimeb-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--cimeb-radius-full);
+    background: var(--cimeb-success);
+    display: inline-block;
+}
+
+.cimeb-main-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.cimeb-header {
+    height: 64px;
+    background: var(--cimeb-surface-lowest);
+    border-bottom: 1px solid var(--cimeb-outline-variant);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.cimeb-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cimeb-header h1 {
+    margin: 0;
+    font-family: var(--cimeb-font-headline);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+    letter-spacing: -0.15px;
+}
+
+.cimeb-user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: var(--cimeb-radius-full);
+    background: var(--cimeb-surface-low);
+    border: 1px solid var(--cimeb-outline-variant);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cimeb-workspace {
+    flex: 1;
+    padding: 24px;
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.cimeb-grid-12 {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+}
+
+.cimeb-col-7 { grid-column: span 7; }
+.cimeb-col-5 { grid-column: span 5; }
+.cimeb-col-12 { grid-column: span 12; }
+
+@media (max-width: 992px) {
+    .cimeb-shell { flex-direction: column; }
+    .cimeb-sidebar { width: 100%; border-right: 0; border-bottom: 1px solid var(--cimeb-outline-variant); }
+    .cimeb-col-7, .cimeb-col-5 { grid-column: span 12; }
+}
+
+.cimeb-card {
+    background: var(--cimeb-surface-lowest);
+    border: 1px solid var(--cimeb-outline-variant);
+    border-radius: var(--cimeb-radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cimeb-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--cimeb-surface-high);
+}
+
+.cimeb-card-title {
+    margin: 0;
+    font-family: var(--cimeb-font-headline);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.cimeb-muted {
+    color: var(--cimeb-on-surface-variant);
+    font-size: 12px;
+    margin: 0;
+}
+
+.cimeb-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--cimeb-radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--cimeb-secondary-container);
+    color: var(--cimeb-on-secondary-container);
+}
+
+.cimeb-badge-success {
+    background: var(--cimeb-success-container);
+    color: var(--cimeb-on-success-container);
+}
+
+.cimeb-badge-warning {
+    background: var(--cimeb-warning-container);
+    color: var(--cimeb-on-warning-container);
+}
+
+.cimeb-badge-error {
+    background: var(--cimeb-error-container);
+    color: var(--cimeb-on-error-container);
+}
+
+.cimeb-badge-neutral {
+    background: var(--cimeb-surface-container);
+    color: var(--cimeb-on-surface-variant);
+}
+
+.cimeb-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cimeb-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cimeb-on-surface);
+}
+
+.cimeb-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--cimeb-radius-md);
+    border: 1px solid var(--cimeb-outline-variant);
+    background: var(--cimeb-surface-lowest);
+    color: var(--cimeb-on-surface);
+    font-family: var(--cimeb-font-body);
+    font-size: 14px;
+    transition: border-color var(--cimeb-transition-fast), box-shadow var(--cimeb-transition-fast);
+}
+
+.cimeb-input:focus {
+    outline: none;
+    border-color: var(--cimeb-primary-container);
+    box-shadow: 0 0 0 3px var(--cimeb-secondary-container);
+}
+
+.cimeb-row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.cimeb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: var(--cimeb-radius-full);
+    font-family: var(--cimeb-font-body);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: background-color var(--cimeb-transition-fast), border-color var(--cimeb-transition-fast);
+}
+
+.cimeb-btn-primary {
+    background: var(--cimeb-primary-container);
+    color: var(--cimeb-on-primary-container);
+}
+
+.cimeb-btn-primary:hover {
+    background: var(--cimeb-primary);
+}
+
+.cimeb-btn-secondary {
+    background: var(--cimeb-surface-lowest);
+    color: var(--cimeb-primary);
+    border-color: var(--cimeb-outline-variant);
+}
+
+.cimeb-btn-secondary:hover {
+    background: var(--cimeb-secondary-container);
+}
+
+.cimeb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cimeb-patient-card {
+    border: 1px solid var(--cimeb-outline-variant);
+    border-radius: var(--cimeb-radius-md);
+    background: var(--cimeb-surface-low);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cimeb-patient-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cimeb-alert {
+    border-radius: var(--cimeb-radius-md);
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    display: none;
+}
+
+.cimeb-alert.is-visible { display: block; }
+.cimeb-alert.is-success { background: var(--cimeb-success-container); color: var(--cimeb-on-success-container); }
+.cimeb-alert.is-error { background: var(--cimeb-error-container); color: var(--cimeb-on-error-container); }
+.cimeb-alert.is-info { background: var(--cimeb-secondary-container); color: var(--cimeb-on-secondary-container); }

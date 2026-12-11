@@ -1,0 +1,228 @@
+{% extends 'cimeb_scheduling/base.html.twig' %}
+
+{% block page_title %}Fechamento de Agenda{% endblock %}
+{% block header_title %}Fechamento de Agenda{% endblock %}
+{% block header_badge %}<span class="cimeb-badge">Bloqueios e Feriados</span>{% endblock %}
+
+{% block content %}
+{% if conflicts is not empty %}
+    <section class="cimeb-card" aria-label="Conflitos">
+        <header class="cimeb-card-header">
+            <h2 class="cimeb-card-title">Não é possível fechar: {{ conflicts|length }} paciente(s) já agendado(s)</h2>
+        </header>
+        <p class="cimeb-muted">Reagende ou cancele os agendamentos abaixo antes de registrar o fechamento.</p>
+        <div class="cimeb-list">
+            {% for a in conflicts %}
+                <article class="cimeb-patient-card">
+                    <div class="cimeb-patient-top">
+                        <strong>{{ a.cliente.nome }}</strong>
+                        <span class="cimeb-badge cimeb-badge-warning cimeb-tabular">{{ a.data|date('d/m/Y') }} {{ a.hora|date('H:i') }}</span>
+                    </div>
+                    <div class="cimeb-mono cimeb-muted">CPF {{ a.cliente.documento }}{% if a.cliente.telefone %} • {{ a.cliente.telefone }}{% endif %} • {{ a.servico.nome }}</div>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+
+<div class="cimeb-grid-12">
+    <section class="cimeb-card cimeb-col-5" aria-label="Novo fechamento">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">Novo fechamento</h2>
+                <p class="cimeb-muted">Defina o período, o turno ou dia inteiro e o motivo para bloquear novos agendamentos.</p>
+            </div>
+        </header>
+
+        <form method="post" action="{{ path('cimeb_scheduling_fechamentos_create') }}" id="fechamento-form" style="display:flex;flex-direction:column;gap:14px;">
+            <input type="hidden" name="_token" value="{{ csrf_token('cimeb_scheduling') }}">
+
+            {% if canAllUnits %}
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="f-escopo">Unidade abrangida</label>
+                    <select id="f-escopo" name="escopo" class="cimeb-input">
+                        <option value="unidade">Unidade atual ({{ unidade.nome }})</option>
+                        <option value="todas">Todas as unidades</option>
+                    </select>
+                </div>
+            {% endif %}
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="f-servico">Serviço abrangido</label>
+                <select id="f-servico" name="servico" class="cimeb-input">
+                    <option value="">Todos os serviços</option>
+                    {% for s in servicos %}<option value="{{ s.id }}">{{ s.nome }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="cimeb-row-2">
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="f-inicio">De (data inicial)</label>
+                    <input id="f-inicio" name="inicio" type="date" class="cimeb-input cimeb-tabular" required>
+                </div>
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="f-fim">Até (data final)</label>
+                    <input id="f-fim" name="fim" type="date" class="cimeb-input cimeb-tabular" required>
+                </div>
+            </div>
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="f-abrangencia">Abrangência</label>
+                <select id="f-abrangencia" name="abrangencia" class="cimeb-input">
+                    <option value="DIA_INTEIRO">Dia inteiro</option>
+                    <option value="TURNO">Por turno</option>
+                    <option value="HORARIO_PERSONALIZADO">Horário personalizado</option>
+                </select>
+            </div>
+
+            <div class="cimeb-field" id="grp-turno" style="display:none;">
+                <label class="cimeb-label" for="f-turno">Qual turno fechar?</label>
+                <select id="f-turno" name="turno" class="cimeb-input">
+                    <option value="">Selecione...</option>
+                    {% for t in turnos %}
+                        <option value="{{ t.id }}">{{ t.servico.nome }} — {{ t.nome }} ({{ '%02d:00'|format(t.horaInicioInt) }}–{{ '%02d:00'|format(t.horaFimInt) }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="cimeb-row-2" id="grp-horario" style="display:none;">
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="f-hi">Hora inicial</label>
+                    <input id="f-hi" name="hora_inicio" type="time" class="cimeb-input cimeb-tabular">
+                </div>
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="f-hf">Hora final</label>
+                    <input id="f-hf" name="hora_fim" type="time" class="cimeb-input cimeb-tabular">
+                </div>
+            </div>
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="f-motivo">Motivo do fechamento</label>
+                <select id="f-motivo" name="motivo" class="cimeb-input" required>
+                    <option value="FERIADO">Feriado</option>
+                    <option value="PONTO_FACULTATIVO">Ponto facultativo</option>
+                    <option value="INVENTARIO">Inventário</option>
+                    <option value="OUTROS">Outros</option>
+                </select>
+            </div>
+
+            <div class="cimeb-field" id="grp-outros" style="display:none;">
+                <label class="cimeb-label" for="f-outros">Especifique o motivo</label>
+                <input id="f-outros" name="motivo_outros" class="cimeb-input" maxlength="255" placeholder="Ex.: Manutenção elétrica da sala">
+            </div>
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="f-obs">Observação (opcional)</label>
+                <input id="f-obs" name="observacao" class="cimeb-input" maxlength="255" placeholder="Ex.: Recesso de Natal">
+            </div>
+
+            <button type="submit" class="cimeb-btn cimeb-btn-primary">
+                <span class="material-symbols-outlined" style="font-size:18px;">event_busy</span>
+                Registrar fechamento da agenda
+            </button>
+        </form>
+    </section>
+
+    <section class="cimeb-card cimeb-col-7" aria-label="Fechamentos programados">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">Fechamentos programados</h2>
+                <p class="cimeb-muted">Períodos bloqueados não exibem vagas livres.</p>
+            </div>
+            <span class="cimeb-badge cimeb-tabular">{{ fechamentos|length }} ativos</span>
+        </header>
+
+        {% if fechamentos is empty %}
+            <p class="cimeb-muted">Nenhum fechamento programado.</p>
+        {% else %}
+            <div class="cimeb-list">
+                {% for f in fechamentos %}
+                    <article class="cimeb-patient-card">
+                        <div class="cimeb-patient-top">
+                            <strong class="cimeb-tabular">
+                                {{ f.dataInicio|date('d/m/Y') }}{% if f.dataInicio != f.dataFim %} até {{ f.dataFim|date('d/m/Y') }}{% endif %}
+                            </strong>
+                            <span class="cimeb-badge {{ f.motivoTipo == 'FERIADO' ? 'cimeb-badge-error' : (f.motivoTipo == 'INVENTARIO' ? 'cimeb-badge-warning' : '') }}">{{ f.motivoLabel }}</span>
+                        </div>
+                        <div class="cimeb-muted">
+                            {% if f.abrangencia == 'DIA_INTEIRO' %}Dia inteiro
+                            {% else %}{{ f.horaInicio|date('H:i') }}–{{ f.horaFim|date('H:i') }}{% endif %}
+                            • {{ f.servico ? f.servico.nome : 'Todos os serviços' }}
+                            • {{ f.unidade ? f.unidade.nome : 'Todas as unidades' }}
+                            {% if f.observacao %}• {{ f.observacao }}{% endif %}
+                        </div>
+                        <form method="post" action="{{ path('cimeb_scheduling_fechamentos_reopen', {id: f.id}) }}" onsubmit="return confirm('Reabrir a agenda neste período?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cimeb_scheduling') }}">
+                            <button type="submit" class="cimeb-btn cimeb-btn-secondary" style="min-height:34px;">Reabrir</button>
+                        </form>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="cimeb-card cimeb-col-12" aria-label="Importar feriados">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">Importar feriados do ano</h2>
+                <p class="cimeb-muted">Feriados nacionais e da Bahia. Datas já fechadas são ignoradas.</p>
+            </div>
+            <form method="get" action="{{ path('cimeb_scheduling_fechamentos_index') }}" style="display:flex;gap:8px;align-items:center;">
+                <input type="number" name="ano" value="{{ ano }}" min="2000" max="2100" class="cimeb-input cimeb-tabular" style="width:110px;">
+                <button type="submit" class="cimeb-btn cimeb-btn-secondary" style="min-height:38px;">Ver ano</button>
+            </form>
+        </header>
+
+        <form method="post" action="{{ path('cimeb_scheduling_fechamentos_import') }}" style="display:flex;flex-direction:column;gap:14px;">
+            <input type="hidden" name="_token" value="{{ csrf_token('cimeb_scheduling') }}">
+            <input type="hidden" name="ano" value="{{ ano }}">
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;">
+                {% for h in feriados %}
+                    <label class="cimeb-patient-card" style="flex-direction:row;align-items:center;gap:10px;">
+                        <input type="checkbox" name="datas[]" value="{{ h.date }}" checked>
+                        <span class="cimeb-tabular">{{ h.date|date('d/m') }}</span>
+                        <span>{{ h.name }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+
+            {% if canAllUnits %}
+                <div class="cimeb-field" style="max-width:320px;">
+                    <label class="cimeb-label" for="imp-escopo">Aplicar em</label>
+                    <select id="imp-escopo" name="escopo" class="cimeb-input">
+                        <option value="unidade">Unidade atual ({{ unidade.nome }})</option>
+                        <option value="todas">Todas as unidades</option>
+                    </select>
+                </div>
+            {% endif %}
+
+            <div>
+                <button type="submit" class="cimeb-btn cimeb-btn-primary">
+                    <span class="material-symbols-outlined" style="font-size:18px;">download</span>
+                    Importar selecionados
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    const abr = document.getElementById('f-abrangencia');
+    const motivo = document.getElementById('f-motivo');
+
+    function sync() {
+        document.getElementById('grp-turno').style.display = abr.value === 'TURNO' ? 'flex' : 'none';
+        document.getElementById('grp-horario').style.display = abr.value === 'HORARIO_PERSONALIZADO' ? 'grid' : 'none';
+        document.getElementById('grp-outros').style.display = motivo.value === 'OUTROS' ? 'flex' : 'none';
+    }
+
+    abr.addEventListener('change', sync);
+    motivo.addEventListener('change', sync);
+    sync();
+})();
+</script>
+{% endblock %}

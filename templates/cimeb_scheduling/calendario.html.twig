@@ -1,0 +1,237 @@
+{% extends 'cimeb_scheduling/base.html.twig' %}
+
+{% block page_title %}Calendário de Dias Livres{% endblock %}
+{% block header_title %}Calendário de Dias Livres{% endblock %}
+{% block header_badge %}<span class="cimeb-badge cimeb-tabular">{{ monthLabel }}</span>{% endblock %}
+
+{% block stylesheets %}
+<style>
+.cimeb-kpi-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.cimeb-cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+.cimeb-cal-cell { min-height:84px; border-radius:12px; border:1px solid var(--cimeb-outline-variant); background:var(--cimeb-surface-lowest); padding:10px; display:flex; flex-direction:column; justify-content:space-between; text-align:left; cursor:pointer; transition:border-color 120ms ease-out, background-color 120ms ease-out; }
+.cimeb-cal-cell:hover:not(.is-muted) { border-color:var(--cimeb-primary-container); background:var(--cimeb-secondary-container); }
+.cimeb-cal-cell.is-selected { border:2px solid var(--cimeb-primary-container); background:var(--cimeb-secondary-container); }
+.cimeb-cal-cell.is-muted { background:var(--cimeb-surface-low); cursor:default; opacity:0.75; }
+.cimeb-col-8 { grid-column:span 8; }
+.cimeb-col-4 { grid-column:span 4; }
+@media (max-width:992px) { .cimeb-kpi-grid { grid-template-columns:1fr; } .cimeb-col-8, .cimeb-col-4 { grid-column:span 12; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="cimeb-kpi-grid" aria-label="Resumo mensal de vagas">
+    <article class="cimeb-card">
+        <div class="cimeb-patient-top">
+            <strong>Dias com vagas livres</strong>
+            <span class="material-symbols-outlined" style="color:var(--cimeb-primary-container);">event_available</span>
+        </div>
+        <div>
+            <span style="font-family:var(--cimeb-font-headline);font-size:32px;font-weight:700;color:var(--cimeb-primary);" class="cimeb-tabular">{{ calendar.kpis.openDays }}</span>
+            <span class="cimeb-muted"> dias abertos no mês</span>
+        </div>
+    </article>
+
+    <article class="cimeb-card">
+        <div class="cimeb-patient-top">
+            <strong>Total de vagas disponíveis</strong>
+            <span class="material-symbols-outlined" style="color:var(--cimeb-success);">groups</span>
+        </div>
+        <div>
+            <span style="font-family:var(--cimeb-font-headline);font-size:32px;font-weight:700;color:var(--cimeb-success);" class="cimeb-tabular">{{ calendar.kpis.totalFreeSlots }}</span>
+            <span class="cimeb-muted"> vagas distribuídas por hora</span>
+        </div>
+    </article>
+
+    <article class="cimeb-card">
+        <div class="cimeb-patient-top">
+            <strong>Próximo atendimento livre</strong>
+            <span class="material-symbols-outlined" style="color:var(--cimeb-primary-container);">bolt</span>
+        </div>
+        {% if calendar.kpis.nextFree %}
+            <div>
+                <a href="{{ path('cimeb_scheduling_grade_index', { data: calendar.kpis.nextFree.date, servico: calendar.kpis.nextFree.servicoId }) }}" style="text-decoration:none;font-family:var(--cimeb-font-headline);font-size:22px;font-weight:700;color:var(--cimeb-on-surface);" class="cimeb-tabular">
+                    {{ calendar.kpis.nextFree.isToday ? 'Hoje' : calendar.kpis.nextFree.date|date('d/m') }}, {{ calendar.kpis.nextFree.time }}
+                </a>
+            </div>
+        {% else %}
+            <span class="cimeb-muted">Sem vagas livres neste mês</span>
+        {% endif %}
+    </article>
+</section>
+
+<section class="cimeb-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:16px 20px;">
+    <form method="get" action="{{ path('cimeb_scheduling_calendario_index') }}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+        <input type="hidden" name="ano" value="{{ calendar.year }}">
+        <input type="hidden" name="mes" value="{{ calendar.month }}">
+        <label style="display:flex;align-items:center;gap:8px;">
+            <span class="cimeb-label">Serviço:</span>
+            <select name="servico" class="cimeb-input" style="width:auto;" onchange="this.form.submit()">
+                <option value="0">Todos os serviços</option>
+                {% for s in servicos %}
+                    <option value="{{ s.id }}" {% if selectedServicoId == s.id %}selected{% endif %}>{{ s.nome }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;">
+            <span class="cimeb-label">Turno:</span>
+            <select name="turno" class="cimeb-input" style="width:auto;" onchange="this.form.submit()">
+                <option value="0">Todos os turnos</option>
+                {% for t in turnos %}
+                    <option value="{{ t.id }}" {% if selectedTurnoId == t.id %}selected{% endif %}>{{ t.servico.nome }} — {{ t.nome }}</option>
+                {% endfor %}
+            </select>
+        </label>
+    </form>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <span class="cimeb-badge cimeb-badge-success">Vagas livres</span>
+        <span class="cimeb-badge cimeb-badge-warning">Poucas vagas</span>
+        <span class="cimeb-badge cimeb-badge-neutral">Lotado</span>
+        <span class="cimeb-badge cimeb-badge-error">Fechado</span>
+    </div>
+</section>
+
+<div class="cimeb-grid-12">
+    <section class="cimeb-card cimeb-col-8">
+        <header class="cimeb-card-header">
+            <h2 class="cimeb-card-title">{{ monthLabel }}</h2>
+            <div style="display:flex;gap:8px;">
+                <a class="cimeb-btn cimeb-btn-secondary" style="min-height:36px;padding:0 12px;" href="{{ path('cimeb_scheduling_calendario_index', { ano: prevYear, mes: prevMonth, servico: selectedServicoId, turno: selectedTurnoId }) }}">&lsaquo;</a>
+                <a class="cimeb-btn cimeb-btn-secondary" style="min-height:36px;padding:0 14px;" href="{{ path('cimeb_scheduling_calendario_index', { servico: selectedServicoId, turno: selectedTurnoId }) }}">Hoje</a>
+                <a class="cimeb-btn cimeb-btn-secondary" style="min-height:36px;padding:0 12px;" href="{{ path('cimeb_scheduling_calendario_index', { ano: nextYear, mes: nextMonth, servico: selectedServicoId, turno: selectedTurnoId }) }}">&rsaquo;</a>
+            </div>
+        </header>
+
+        <div class="cimeb-cal-grid" style="text-align:center;">
+            {% for wd in ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] %}
+                <span class="cimeb-muted" style="font-weight:600;">{{ wd }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="cimeb-cal-grid">
+            {% if calendar.firstWeekday > 0 %}
+                {% for _ in 1..calendar.firstWeekday %}
+                    <div class="cimeb-cal-cell is-muted"></div>
+                {% endfor %}
+            {% endif %}
+
+            {% for d in calendar.days %}
+                {% set interactive = d.status in ['livre', 'poucas', 'lotado', 'fechado'] %}
+                <button type="button"
+                    class="cimeb-cal-cell day-cell {{ not interactive ? 'is-muted' : '' }} {{ d.isToday ? 'is-selected' : '' }}"
+                    data-day-json="{{ d|json_encode|e('html_attr') }}"
+                    {% if not interactive %}disabled{% endif %}>
+                    <div class="cimeb-patient-top">
+                        <strong class="cimeb-tabular">{{ d.day }}</strong>
+                        {% if d.isToday %}<span class="cimeb-muted" style="color:var(--cimeb-primary);font-weight:600;">Hoje</span>{% endif %}
+                    </div>
+                    {% if d.status == 'livre' %}
+                        <span class="cimeb-badge cimeb-badge-success cimeb-tabular">{{ d.freeSlots }} livres</span>
+                    {% elseif d.status == 'poucas' %}
+                        <span class="cimeb-badge cimeb-badge-warning cimeb-tabular">{{ d.freeSlots }} livres</span>
+                    {% elseif d.status == 'lotado' %}
+                        <span class="cimeb-badge cimeb-badge-neutral">Lotado</span>
+                    {% elseif d.status == 'fechado' %}
+                        <span class="cimeb-badge cimeb-badge-error">Fechado</span>
+                    {% elseif d.status == 'encerrado' %}
+                        <span class="cimeb-muted">Encerrado</span>
+                    {% else %}
+                        <span class="cimeb-muted">Sem turno</span>
+                    {% endif %}
+                </button>
+            {% endfor %}
+        </div>
+    </section>
+
+    <aside class="cimeb-card cimeb-col-4" aria-label="Resumo do dia selecionado">
+        <header class="cimeb-card-header">
+            <div>
+                <span class="cimeb-muted" style="color:var(--cimeb-primary);font-weight:600;">Dia selecionado</span>
+                <h2 id="sel-day-title" class="cimeb-card-title">Selecione um dia</h2>
+                <p id="sel-day-sub" class="cimeb-muted">Clique em qualquer dia aberto no calendário.</p>
+            </div>
+        </header>
+
+        <div id="sel-day-shifts" class="cimeb-list"></div>
+
+        <div id="sel-day-actions" style="display:none;flex-direction:column;gap:8px;">
+            <a id="btn-open-grade" href="#" class="cimeb-btn cimeb-btn-primary">
+                <span class="material-symbols-outlined" style="font-size:18px;">schedule</span>
+                Abrir grade de horários
+            </a>
+        </div>
+
+        <form id="adjust-capacity-form" method="post" action="{{ path('cimeb_scheduling_calendario_adjust_capacity') }}" style="display:none;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--cimeb-surface-high);">
+            <input type="hidden" name="_token" value="{{ csrf_token('cimeb_scheduling') }}">
+            <input type="hidden" name="data" id="adj-data">
+            <strong style="font-size:13px;">Ajustar vagas deste dia</strong>
+            <select name="turno_id" id="adj-turno" class="cimeb-input" required></select>
+            <input type="number" name="vagas" id="adj-vagas" min="1" max="1440" class="cimeb-input cimeb-tabular" placeholder="Novo total de vagas" required>
+            <input type="text" name="motivo" class="cimeb-input" placeholder="Motivo do ajuste (opcional)" maxlength="255">
+            <button type="submit" class="cimeb-btn cimeb-btn-secondary">Salvar ajuste do dia</button>
+        </form>
+    </aside>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    const gradeBase = '{{ path('cimeb_scheduling_grade_index') }}';
+    const cells = document.querySelectorAll('.day-cell:not([disabled])');
+    const titleEl = document.getElementById('sel-day-title');
+    const subEl = document.getElementById('sel-day-sub');
+    const shiftsEl = document.getElementById('sel-day-shifts');
+    const actionsEl = document.getElementById('sel-day-actions');
+    const openGradeBtn = document.getElementById('btn-open-grade');
+    const adjForm = document.getElementById('adjust-capacity-form');
+    const adjData = document.getElementById('adj-data');
+    const adjTurno = document.getElementById('adj-turno');
+    const adjVagas = document.getElementById('adj-vagas');
+
+    function esc(v) {
+        return String(v ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
+
+    function selectCell(btn) {
+        cells.forEach((c) => c.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+        const d = JSON.parse(btn.dataset.dayJson);
+        const [y, m, day] = d.date.split('-');
+        titleEl.textContent = `${day}/${m}/${y}`;
+        subEl.textContent = d.status === 'fechado'
+            ? 'Agenda fechada neste dia.'
+            : `${d.freeSlots} vagas livres de ${d.totalSlots}`;
+
+        shiftsEl.innerHTML = (d.shifts || []).map((s) => `
+            <div class="cimeb-patient-card">
+                <div class="cimeb-patient-top">
+                    <strong>${esc(s.nome)} (${esc(s.horario)})</strong>
+                    <span class="cimeb-badge ${s.closed ? 'cimeb-badge-error' : (s.freeSlots > 0 ? 'cimeb-badge-success' : 'cimeb-badge-neutral')} cimeb-tabular">
+                        ${s.closed ? 'Fechado' : s.freeSlots + ' livres'}
+                    </span>
+                </div>
+                <span class="cimeb-muted cimeb-tabular">${esc(s.vagasPorHora)} vagas/hora • ${esc(s.servicoNome)}${s.localNome ? ' • ' + esc(s.localNome) : ''}</span>
+            </div>
+        `).join('');
+
+        const firstShift = (d.shifts || [])[0];
+        if (firstShift) {
+            actionsEl.style.display = 'flex';
+            openGradeBtn.href = `${gradeBase}?data=${encodeURIComponent(d.date)}&servico=${encodeURIComponent(firstShift.servicoId)}`;
+            adjForm.style.display = 'flex';
+            adjData.value = d.date;
+            adjTurno.innerHTML = d.shifts.map((s) => `<option value="${s.turnoId}" data-vagas="${s.totalVagas}">${esc(s.servicoNome)} — ${esc(s.nome)}</option>`).join('');
+            adjVagas.value = firstShift.totalVagas;
+        } else {
+            actionsEl.style.display = 'none';
+            adjForm.style.display = 'none';
+        }
+    }
+
+    cells.forEach((btn) => btn.addEventListener('click', () => selectCell(btn)));
+    const initial = document.querySelector('.day-cell.is-selected:not([disabled])') || cells[0];
+    if (initial) selectCell(initial);
+})();
+</script>
+{% endblock %}

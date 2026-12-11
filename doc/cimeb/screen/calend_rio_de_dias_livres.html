@@ -1,0 +1,540 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendário de Dias Livres — CIMEB Agendamento</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#0D5322',
+        'warning': '#8C4F00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEE1',
+        'on-warning-container': '#6B3B00',
+        'light-primary': '#004F79',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#00689D',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486177',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F2FF',
+        'light-on-secondary-container': '#003351',
+        'light-tertiary': '#703E00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDCBF',
+        'light-on-tertiary-container': '#4B2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FE',
+        'light-on-background': '#191C1F',
+        'light-surface': '#F7F9FE',
+        'light-surface-dim': '#D8DADF',
+        'light-surface-bright': '#F7F9FE',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3F8',
+        'light-surface-container': '#ECEEF3',
+        'light-surface-container-high': '#E6E8ED',
+        'light-surface-container-highest': '#E0E2E7',
+        'light-on-surface': '#191C1F',
+        'light-surface-variant': '#DCE3ED',
+        'light-on-surface-variant': '#40484F',
+        'light-outline': '#707880',
+        'light-outline-variant': '#C0C7D0',
+        'light-inverse-surface': '#2D3135',
+        'light-inverse-on-surface': '#EFF1F6',
+        'light-inverse-primary': '#92CCFF',
+        'dark-primary': '#92CCFF',
+        'dark-on-primary': '#003351',
+        'dark-primary-container': '#00689D',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#B0C9E3',
+        'dark-on-secondary': '#193347',
+        'dark-secondary-container': '#334C61',
+        'dark-on-secondary-container': '#E7F2FF',
+        'dark-tertiary': '#FFB874',
+        'dark-on-tertiary': '#4B2800',
+        'dark-tertiary-container': '#925300',
+        'dark-on-tertiary-container': '#FFD8B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101417',
+        'dark-on-background': '#E0E2E7',
+        'dark-surface': '#101417',
+        'dark-surface-dim': '#101417',
+        'dark-surface-bright': '#36393D',
+        'dark-surface-container-lowest': '#0B0F12',
+        'dark-surface-container-low': '#191C1F',
+        'dark-surface-container': '#1D2024',
+        'dark-surface-container-high': '#272A2E',
+        'dark-surface-container-highest': '#323539',
+        'dark-on-surface': '#E0E2E7',
+        'dark-surface-variant': '#40484F',
+        'dark-on-surface-variant': '#C0C7D0',
+        'dark-outline': '#8A919A',
+        'dark-outline-variant': '#40484F',
+        'dark-inverse-surface': '#E0E2E7',
+        'dark-inverse-on-surface': '#2D3135',
+        'dark-inverse-primary': '#006497',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- App Shell: Sidebar -->
+    <aside class="w-64 shrink-0 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand -->
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <div class="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]">local_hospital</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">CIMEB</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Agendamento</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navegação principal" class="flex flex-col gap-gutter-xs">
+          <a href="../calendario-dias-livres/CalendarioDiasLivres.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-light-secondary-container text-light-on-secondary-container font-body transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Dias Livres</span>
+          </a>
+          <a href="../grade-horarios-paciente/GradeHorariosPaciente.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">schedule</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Grade do Dia</span>
+          </a>
+          <a href="../configuracao-turno-vagas/ConfiguracaoTurnoVagas.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">tune</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Configurar Turnos</span>
+          </a>
+          <a href="../fechamento-agenda/FechamentoAgenda.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">event_busy</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Fechar Agenda</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Unit Status -->
+      <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface">Guichê 04 • Recepção</span>
+        </div>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">11 dez 2026 • Turno Ativo</span>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-h-[1024px] min-w-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- App Shell: Top Header -->
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md shrink-0">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Calendário de Dias Livres</h1>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Dezembro 2026</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant">
+            <span class="material-symbols-outlined text-[18px] text-light-primary-container" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface">Ana Paula • Recepção</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <!-- Top KPI Strip -->
+        <section aria-label="Resumo mensal de vagas" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Dias com vagas livres</h2>
+              <span class="material-symbols-outlined text-[22px] text-light-primary-container" aria-hidden="true">event_available</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span data-design-text-token="display-md" class="font-headline text-display-md text-light-primary tabular-nums">16</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">dias abertos em dezembro</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Total de vagas disponíveis</h2>
+              <span class="material-symbols-outlined text-[22px] text-success" aria-hidden="true">groups</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span data-design-text-token="display-md" class="font-headline text-display-md text-success tabular-nums">142</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">vagas distribuídas por hora</span>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <h2 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Próximo atendimento livre</h2>
+              <span class="material-symbols-outlined text-[22px] text-light-primary-container" aria-hidden="true">bolt</span>
+            </header>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">Hoje, 09:00</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">14 vagas restantes hoje</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Filter Bar -->
+        <section aria-label="Filtros do calendário" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <label class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Serviço:</span>
+              <select id="serviceFilter" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-2 focus:ring-light-secondary-container">
+                <option value="all">Todos os serviços</option>
+                <option value="consulta" selected>Consulta Clínica</option>
+                <option value="exames">Exames Laboratoriais</option>
+                <option value="ecg">Eletrocardiograma</option>
+                <option value="fisioterapia">Fisioterapia</option>
+              </select>
+            </label>
+
+            <label class="flex items-center gap-gutter-sm">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Turno:</span>
+              <select id="shiftFilter" class="rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-2 focus:ring-light-secondary-container">
+                <option value="all">Manhã e Tarde</option>
+                <option value="manha">Manhã (08:00 – 12:00)</option>
+                <option value="tarde">Tarde (13:00 – 17:00)</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Vagas livres</span>
+            </span>
+            <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container">
+              <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Poucas vagas</span>
+            </span>
+            <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-on-surface-variant">
+              <span class="w-2 h-2 rounded-full bg-light-outline" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm">Lotado</span>
+            </span>
+          </div>
+        </section>
+
+        <!-- Calendar + Selected Day Detail Split -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Monthly Calendar Grid -->
+          <section aria-label="Grade mensal de dias livres" class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Dezembro 2026</h2>
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" aria-label="Mês anterior" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+                </button>
+                <button type="button" class="px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container transition-colors duration-state-change">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">Hoje</span>
+                </button>
+                <button type="button" aria-label="Próximo mês" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Weekday Headers -->
+            <div class="grid grid-cols-7 gap-gutter-sm text-center pb-gutter-xs border-b border-light-surface-container-high">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Dom</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Seg</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Ter</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Qua</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Qui</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Sex</span>
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface-variant">Sáb</span>
+            </div>
+
+            <!-- Calendar Days Grid -->
+            <div id="calendarGrid" class="grid grid-cols-7 gap-gutter-sm">
+              <!-- Empty offset for Dec 1 (Tuesday) -->
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm">
+                <span data-design-text-token="body-sm" class="font-headline text-body-sm text-light-on-surface-variant tabular-nums">29</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm">
+                <span data-design-text-token="body-sm" class="font-headline text-body-sm text-light-on-surface-variant tabular-nums">30</span>
+              </div>
+
+              <!-- Past days Dec 1 - Dec 10 -->
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">1</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Encerrado</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">2</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Encerrado</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">3</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Encerrado</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">4</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Encerrado</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">5</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Sem turno</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">6</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Sem turno</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">7</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Encerrado</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">8</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Encerrado</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">9</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Encerrado</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">10</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Encerrado</span>
+              </div>
+
+              <!-- Today: Dec 11 (Selected) -->
+              <button type="button" data-day="11" data-slots="14" data-label="Sexta-feira, 11 de Dezembro" class="day-cell min-h-[88px] rounded-md border-2 border-light-primary-container bg-light-secondary-container p-gutter-sm flex flex-col justify-between text-left transition-colors duration-state-change cursor-pointer">
+                <div class="flex items-center justify-between w-full">
+                  <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-primary tabular-nums">11</span>
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary">Hoje</span>
+                </div>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">14 livres</span>
+                </span>
+              </button>
+
+              <!-- Dec 12 (Saturday - Closed) -->
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">12</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Sem turno</span>
+              </div>
+              <!-- Dec 13 (Sunday - Closed) -->
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">13</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Sem turno</span>
+              </div>
+
+              <!-- Dec 14 -->
+              <button type="button" data-day="14" data-slots="16" data-label="Segunda-feira, 14 de Dezembro" class="day-cell min-h-[88px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex flex-col justify-between text-left hover:border-light-primary-container hover:bg-light-secondary-container transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface tabular-nums">14</span>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">16 livres</span>
+                </span>
+              </button>
+
+              <!-- Dec 15 -->
+              <button type="button" data-day="15" data-slots="3" data-label="Terça-feira, 15 de Dezembro" class="day-cell min-h-[88px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex flex-col justify-between text-left hover:border-light-primary-container hover:bg-light-secondary-container transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface tabular-nums">15</span>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">3 livres</span>
+                </span>
+              </button>
+
+              <!-- Dec 16 (Lotado) -->
+              <div class="min-h-[88px] rounded-md border border-light-outline-variant bg-light-surface-container p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">16</span>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">Lotado</span>
+                </span>
+              </div>
+
+              <!-- Dec 17 -->
+              <button type="button" data-day="17" data-slots="12" data-label="Quinta-feira, 17 de Dezembro" class="day-cell min-h-[88px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex flex-col justify-between text-left hover:border-light-primary-container hover:bg-light-secondary-container transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface tabular-nums">17</span>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">12 livres</span>
+                </span>
+              </button>
+
+              <!-- Dec 18 -->
+              <button type="button" data-day="18" data-slots="18" data-label="Sexta-feira, 18 de Dezembro" class="day-cell min-h-[88px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex flex-col justify-between text-left hover:border-light-primary-container hover:bg-light-secondary-container transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface tabular-nums">18</span>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">18 livres</span>
+                </span>
+              </button>
+
+              <!-- Dec 19-20 Weekend -->
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">19</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Sem turno</span>
+              </div>
+              <div class="min-h-[88px] rounded-md bg-light-surface-container-low p-gutter-sm flex flex-col justify-between">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface-variant tabular-nums">20</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Sem turno</span>
+              </div>
+
+              <!-- Dec 21 - 23 -->
+              <button type="button" data-day="21" data-slots="20" data-label="Segunda-feira, 21 de Dezembro" class="day-cell min-h-[88px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex flex-col justify-between text-left hover:border-light-primary-container hover:bg-light-secondary-container transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface tabular-nums">21</span>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">20 livres</span>
+                </span>
+              </button>
+              <button type="button" data-day="22" data-slots="16" data-label="Terça-feira, 22 de Dezembro" class="day-cell min-h-[88px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex flex-col justify-between text-left hover:border-light-primary-container hover:bg-light-secondary-container transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface tabular-nums">22</span>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">16 livres</span>
+                </span>
+              </button>
+              <button type="button" data-day="23" data-slots="4" data-label="Quarta-feira, 23 de Dezembro" class="day-cell min-h-[88px] rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex flex-col justify-between text-left hover:border-light-primary-container hover:bg-light-secondary-container transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-lg" class="font-headline text-label-lg text-light-on-surface tabular-nums">23</span>
+                <span class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container tabular-nums">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">4 livres</span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Selected Day Summary Drawer/Panel -->
+          <aside aria-label="Resumo do dia selecionado" class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-lg">
+            <header class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-surface-container-high">
+              <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-primary">Dia selecionado</span>
+              <h2 id="selectedDayTitle" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Sexta-feira, 11 de Dezembro</h2>
+              <p id="selectedDaySubtitle" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant tabular-nums">14 vagas livres distribuídas em 2 turnos</p>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md">
+              <h3 data-design-text-token="title-md" class="font-body text-title-md text-light-on-surface">Disponibilidade por turno</h3>
+
+              <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Manhã (08:00 – 12:00)</span>
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">8 vagas</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">4 vagas/hora • Consulta Clínica • Sala 03</span>
+              </div>
+
+              <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Tarde (13:00 – 17:00)</span>
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">6 vagas</span>
+                </div>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">4 vagas/hora • Consulta Clínica • Sala 03</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm pt-gutter-sm">
+              <a href="../grade-horarios-paciente/GradeHorariosPaciente.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-11 rounded-full bg-light-primary-container text-light-on-primary-container font-body hover:bg-light-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+                <span data-design-text-token="label-lg" class="font-body text-label-lg">Abrir grade de horários</span>
+              </a>
+              <a href="../configuracao-turno-vagas/ConfiguracaoTurnoVagas.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-11 rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-body hover:bg-light-secondary-container transition-colors duration-state-change">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg">Ajustar vagas deste dia</span>
+              </a>
+            </div>
+          </aside>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const dayButtons = document.querySelectorAll('.day-cell');
+    const titleEl = document.getElementById('selectedDayTitle');
+    const subEl = document.getElementById('selectedDaySubtitle');
+
+    dayButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        dayButtons.forEach((b) => {
+          b.classList.remove('border-2', 'border-light-primary-container', 'bg-light-secondary-container');
+          b.classList.add('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest');
+        });
+        btn.classList.remove('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest');
+        btn.classList.add('border-2', 'border-light-primary-container', 'bg-light-secondary-container');
+
+        titleEl.textContent = btn.dataset.label;
+        subEl.textContent = `${btn.dataset.slots} vagas livres distribuídas por hora`;
+      });
+    });
+  </script>
+
+
+</body></html>

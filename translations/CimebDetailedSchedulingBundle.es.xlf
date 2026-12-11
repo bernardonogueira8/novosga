@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 http://docs.oasis-open.org/xliff/v1.2/os/xliff-core-1.2-strict.xsd">
+    <file source-language="es" target-language="es" datatype="plaintext" original="CimebDetailedSchedulingBundle.es.xlf">
+        <body>
+            <trans-unit id="module.name">
+                <source>module.name</source>
+                <target>Agenda Detallada</target>
+            </trans-unit>
+            <trans-unit id="module.description">
+                <source>module.description</source>
+                <target>Grilla hospitalaria de turnos por servicio, registro de pacientes por CPF y cierre de agenda</target>
+            </trans-unit>
+            <trans-unit id="error.turno.service_required">
+                <source>error.turno.service_required</source>
+                <target>Seleccione un servicio válido de la unidad.</target>
+            </trans-unit>
+            <trans-unit id="error.turno.invalid_name">
+                <source>error.turno.invalid_name</source>
+                <target>Ingrese un nombre válido para el turno (hasta 60 caracteres).</target>
+            </trans-unit>
+            <trans-unit id="error.turno.invalid_days">
+                <source>error.turno.invalid_days</source>
+                <target>Seleccione al menos un día de la semana.</target>
+            </trans-unit>
+            <trans-unit id="error.turno.invalid_hours">
+                <source>error.turno.invalid_hours</source>
+                <target>Ingrese horas enteras válidas con hora final mayor a la inicial.</target>
+            </trans-unit>
+            <trans-unit id="error.turno.invalid_slots">
+                <source>error.turno.invalid_slots</source>
+                <target>Ingrese un número válido de cupos para el turno.</target>
+            </trans-unit>
+            <trans-unit id="error.turno.overlap">
+                <source>error.turno.overlap</source>
+                <target>Ya existe un turno activo con horario superpuesto para este servicio en los días seleccionados.</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.invalid_period">
+                <source>error.fechamento.invalid_period</source>
+                <target>Ingrese un período válido (la fecha final debe ser mayor o igual a la inicial).</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.turno_required">
+                <source>error.fechamento.turno_required</source>
+                <target>Seleccione el turno que desea cerrar.</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.invalid_hours">
+                <source>error.fechamento.invalid_hours</source>
+                <target>Ingrese hora inicial y final válidas (final mayor que inicial).</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.invalid_scope">
+                <source>error.fechamento.invalid_scope</source>
+                <target>Alcance de cierre inválido.</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.reason_required">
+                <source>error.fechamento.reason_required</source>
+                <target>Indique el motivo del cierre (al elegir Otros, especifique el motivo).</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.conflict">
+                <source>error.fechamento.conflict</source>
+                <target>No es posible cerrar la agenda porque existen pacientes agendados en este período.</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.all_units_admin">
+                <source>error.fechamento.all_units_admin</source>
+                <target>Solo los administradores pueden cerrar la agenda de todas las unidades.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.past_date">
+                <source>error.grade.past_date</source>
+                <target>No es posible agendar en fechas pasadas.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.horizon_exceeded">
+                <source>error.grade.horizon_exceeded</source>
+                <target>La fecha supera el horizonte máximo permitido de 2 años para agendar.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.past_slot">
+                <source>error.grade.past_slot</source>
+                <target>No es posible agendar en un horario ya finalizado en el día de hoy.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.closed">
+                <source>error.grade.closed</source>
+                <target>La agenda está cerrada para esta fecha o turno.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.invalid_slot">
+                <source>error.grade.invalid_slot</source>
+                <target>El horario seleccionado no pertenece a la grilla configurada para este día.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.duplicate_same_service">
+                <source>error.grade.duplicate_same_service</source>
+                <target>Este paciente ya tiene una cita activa para este mismo servicio en esta fecha.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.slot_occupied">
+                <source>error.grade.slot_occupied</source>
+                <target>Este cupo ya fue ocupado por otro paciente.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.invalid_booking">
+                <source>error.grade.invalid_booking</source>
+                <target>Cita no encontrada o inválida para esta unidad.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.cannot_cancel">
+                <source>error.grade.cannot_cancel</source>
+                <target>Solo se pueden cancelar citas con estado pendiente.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.capacity_below_booked">
+                <source>error.grade.capacity_below_booked</source>
+                <target>No es posible reducir el límite de cupos por debajo de la cantidad ya agendada.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.spontaneous_disabled">
+                <source>error.grade.spontaneous_disabled</source>
+                <target>La emisión de turnos por demanda espontánea está desactivada para este turno.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

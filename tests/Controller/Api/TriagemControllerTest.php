@@ -365,14 +365,14 @@ class TriagemControllerTest extends WebTestCase
         TestHelper::linkUnidadeUsuario($this->em, $unidade, $usuario, $perfil);
         TestHelper::linkServicoUnidade($this->em, $servico, $unidade);
 
-        // 13:00 is 140 mins before clock (15:20) — exceeds default 60 min delay
+        // 06:00 is 560 mins before clock (15:20) — exceeds default 480 min (8h) delay
         $agendamento = TestHelper::createAgendamento(
             $this->em,
             $cliente,
             $unidade,
             $servico,
             new \DateTime('2026-03-29'),
-            new \DateTime('13:00'),
+            new \DateTime('06:00'),
         );
 
         $data = [
@@ -393,7 +393,7 @@ class TriagemControllerTest extends WebTestCase
         $this->assertIsArray($result);
         $this->assertArrayHasKey('error', $result);
         $this->assertStringContainsString(
-            'Agendamento expirado. Tempo máximo de espera de 60 minutos.',
+            'Agendamento expirado. Tempo máximo de espera de 480 minutos.',
             $result['error'],
         );
     }

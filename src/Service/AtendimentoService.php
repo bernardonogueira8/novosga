@@ -169,13 +169,37 @@ class AtendimentoService implements AtendimentoServiceInterface
             $senha->setDocumentoCliente($atendimento->getCliente()->getDocumento());
         }
 
+        $em = $this->storage->getManager();
+
+        // profissional (usuário + perfil na unidade) e departamento do serviço
+        $fullName = trim(sprintf('%s %s', (string) $usuario->getNome(), (string) $usuario->getSobrenome()));
+        $senha->setNomeUsuario($fullName !== '' ? mb_substr($fullName, 0, 120) : null);
+
+        $lotacao = $usuario->getLotacao();
+        if (
+            ($lotacao === null || $lotacao->getUnidade()?->getId() !== $unidade->getId())
+            && $usuario->getId() !== null
+            && $unidade->getId() !== null
+        ) {
+            /** @var Lotacao|null $foundLotacao */
+            $foundLotacao = $em->getRepository(Lotacao::class)->findOneBy([
+                'usuario' => $usuario,
+                'unidade' => $unidade,
+            ]);
+            $lotacao = $foundLotacao;
+        }
+        $perfilNome = trim((string) ($lotacao?->getPerfil()?->getNome() ?? ''));
+        $senha->setPerfilUsuario($perfilNome !== '' ? mb_substr($perfilNome, 0, 80) : null);
+
+        $deptNome = trim((string) ($su?->getDepartamento()?->getNome() ?? ''));
+        $senha->setDepartamento($deptNome !== '' ? mb_substr($deptNome, 0, 100) : null);
+
         $this->dispatcher->dispatch(new PreTicketCallEvent(
             $atendimento,
             $usuario,
             $senha,
         ));
 
-        $em = $this->storage->getManager();
         $em->persist($senha);
         $em->flush();
 

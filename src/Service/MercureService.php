@@ -85,6 +85,18 @@ class MercureService
         $this->publish($topics, 'ticket', [ 'id' => $atendimento->getId() ]);
     }
 
+    public function notificaAgenda(UnidadeInterface $unidade, string $date): void
+    {
+        $this->publish(
+            ["/unidades/{$unidade->getId()}/agenda/{$date}"],
+            'schedule.updated',
+            [
+                'unidadeId' => $unidade->getId(),
+                'date' => $date,
+            ],
+        );
+    }
+
     /**
      * @param string[] $topics
      * @param array<string,mixed> $payload

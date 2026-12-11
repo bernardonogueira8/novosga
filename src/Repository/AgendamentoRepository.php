@@ -132,6 +132,159 @@ class AgendamentoRepository extends ServiceEntityRepository implements Agendamen
             ->getResult();
     }
 
+    /**
+     * Active (still "agendado") appointments inside a date range, optionally filtered by unity/service/time window.
+     *
+     * @return AgendamentoInterface[]
+     */
+    public function findActiveInRange(
+        ?UnidadeInterface $unidade,
+        ?ServicoInterface $servico,
+        DateTimeInterface $dataInicio,
+        DateTimeInterface $dataFim,
+        ?DateTimeInterface $horaInicio = null,
+        ?DateTimeInterface $horaFim = null,
+    ): array {
+        $qb = $this
+            ->createQueryBuilder('e')
+            ->join('e.cliente', 'c')
+            ->addSelect('c')
+            ->where('e.situacao = :situacao')
+            ->andWhere('e.data >= :inicio AND e.data <= :fim')
+            ->setParameter('situacao', AgendamentoInterface::SITUACAO_AGENDADO)
+            ->setParameter('inicio', $dataInicio->format('Y-m-d'))
+            ->setParameter('fim', $dataFim->format('Y-m-d'))
+            ->orderBy('e.data', 'ASC')
+            ->addOrderBy('e.hora', 'ASC');
+
+        if ($unidade !== null) {
+            $qb->andWhere('e.unidade = :unidade')->setParameter('unidade', $unidade);
+        }
+
+        if ($servico !== null) {
+            $qb->andWhere('e.servico = :servico')->setParameter('servico', $servico);
+        }
+
+        if ($horaInicio !== null && $horaFim !== null) {
+            $qb
+                ->andWhere('e.hora >= :horaInicio AND e.hora < :horaFim')
+                ->setParameter('horaInicio', $horaInicio->format('H:i:s'))
+                ->setParameter('horaFim', $horaFim->format('H:i:s'));
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Non-canceled appointments (agendado or confirmado) in a date range for a unity.
+     *
+     * @return AgendamentoInterface[]
+     */
+    public function findNonCanceledInRange(
+        UnidadeInterface $unidade,
+        DateTimeInterface $start,
+        DateTimeInterface $end,
+        ?ServicoInterface $servico = null,
+    ): array {
+        $qb = $this
+            ->createQueryBuilder('e')
+            ->join('e.cliente', 'c')
+            ->join('e.servico', 's')
+            ->addSelect('c', 's')
+            ->where('e.unidade = :unidade')
+            ->andWhere('e.data >= :start AND e.data <= :end')
+            ->andWhere('e.situacao IN (:situacoes)')
+            ->setParameter('unidade', $unidade)
+            ->setParameter('start', $start->format('Y-m-d'))
+            ->setParameter('end', $end->format('Y-m-d'))
+            ->setParameter('situacoes', [
+                AgendamentoInterface::SITUACAO_AGENDADO,
+                AgendamentoInterface::SITUACAO_CONFIRMADO,
+            ])
+            ->orderBy('e.data', 'ASC')
+            ->addOrderBy('e.hora', 'ASC');
+
+        if ($servico !== null) {
+            $qb->andWhere('e.servico = :servico')->setParameter('servico', $servico);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Searches today's appointments for a unity by patient name or CPF digits (for reception check-in).
+     *
+     * @return AgendamentoInterface[]
+     */
+    public function searchForCheckinOnDate(
+        UnidadeInterface $unidade,
+        DateTimeInterface $date,
+        string $term,
+        int $limit = 20,
+    ): array {
+        $qb = $this
+            ->createQueryBuilder('e')
+            ->join('e.cliente', 'c')
+            ->join('e.servico', 's')
+            ->addSelect('c', 's')
+            ->where('e.unidade = :unidade')
+            ->andWhere('e.data = :data')
+            ->andWhere('e.situacao IN (:situacoes)')
+            ->setParameter('unidade', $unidade)
+            ->setParameter('data', $date->format('Y-m-d'))
+            ->setParameter('situacoes', [
+                AgendamentoInterface::SITUACAO_AGENDADO,
+                AgendamentoInterface::SITUACAO_CONFIRMADO,
+            ])
+            ->orderBy('e.hora', 'ASC')
+            ->addOrderBy('c.nome', 'ASC')
+            ->setMaxResults(max(1, min($limit, 50)));
+
+        $trimmed = trim($term);
+        if ($trimmed !== '') {
+            $digits = preg_replace('/\D+/', '', $trimmed) ?? '';
+            $namePattern = '%' . mb_strtolower($trimmed) . '%';
+
+            if (strlen($digits) >= 3) {
+                $qb
+                    ->andWhere("LOWER(c.nome) LIKE :name OR REGEX_REPLACE(c.documento, '[^0-9]', '') LIKE :digits")
+                    ->setParameter('name', $namePattern)
+                    ->setParameter('digits', '%' . $digits . '%');
+            } else {
+                $qb
+                    ->andWhere('LOWER(c.nome) LIKE :name')
+                    ->setParameter('name', $namePattern);
+            }
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    public function hasActiveForClienteServicoDate(
+        int $clienteId,
+        int $servicoId,
+        DateTimeInterface $date,
+    ): bool {
+        $count = (int) $this
+            ->createQueryBuilder('e')
+            ->select('COUNT(e.id)')
+            ->where('e.cliente = :cliente')
+            ->andWhere('e.servico = :servico')
+            ->andWhere('e.data = :data')
+            ->andWhere('e.situacao IN (:situacoes)')
+            ->setParameter('cliente', $clienteId)
+            ->setParameter('servico', $servicoId)
+            ->setParameter('data', $date->format('Y-m-d'))
+            ->setParameter('situacoes', [
+                AgendamentoInterface::SITUACAO_AGENDADO,
+                AgendamentoInterface::SITUACAO_CONFIRMADO,
+            ])
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return $count > 0;
+    }
+
     private function normalizeDateValue(string $value): string
     {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);

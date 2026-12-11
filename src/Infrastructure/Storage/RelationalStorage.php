@@ -13,9 +13,11 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Storage;
 
+use DateInterval;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\LockMode;
 use Exception;
@@ -356,6 +358,187 @@ abstract class RelationalStorage extends DoctrineStorage
                 $this->reiniciarContadores($conn, $unidadeId);
             }
         });
+    }
+
+    /**
+     * Hybrid daily reset for a single unit:
+     * - Archives all finished tickets (encerrado, nao_compareceu, cancelada, erro_triagem).
+     * - Archives/expires pending tickets older than $pendingMaxAgeHours from dt_cheg.
+     * - Preserves active pending tickets with dt_cheg >= cutoff.
+     * - Always resets counters (contador) to numero_inicial and clears painel_senha.
+     *
+     * @return array{archivedCount: int, expiredPendingCount: int, preservedPendingCount: int}
+     */
+    public function acumularComPreservacao(
+        UnidadeInterface $unidade,
+        DateTimeInterface $nowUtc,
+        int $pendingMaxAgeHours = 8,
+    ): array {
+        $self = $this;
+        $conn = $this->em->getConnection();
+        $pendingStatuses = ['emitida', 'chamado', 'iniciado'];
+
+        /** @var array{archivedCount: int, expiredPendingCount: int, preservedPendingCount: int} $result */
+        $result = $conn->transactional(
+            function (Connection $conn) use (
+                $self,
+                $unidade,
+                $nowUtc,
+                $pendingMaxAgeHours,
+                $pendingStatuses,
+            ): array {
+                $unidadeId = (int) $unidade->getId();
+                $cutoff = DateTimeImmutable::createFromInterface($nowUtc)
+                    ->setTimezone(new DateTimeZone('UTC'))
+                    ->sub(new DateInterval(sprintf('PT%dH', max(1, $pendingMaxAgeHours))))
+                    ->format('Y-m-d H:i:s');
+
+                $historicoTable = $this->em->getClassMetadata(AtendimentoHistorico::class)->getTableName();
+                $historicoCodifTable = $this->em
+                    ->getClassMetadata(AtendimentoCodificadoHistorico::class)
+                    ->getTableName();
+                $historicoMetaTable = $this->em->getClassMetadata(AtendimentoHistoricoMeta::class)->getTableName();
+                $atendimentoTable = $this->em->getClassMetadata(Atendimento::class)->getTableName();
+                $atendimentoCodifTable = $this->em->getClassMetadata(AtendimentoCodificado::class)->getTableName();
+                $atendimentoMetaTable = $this->em->getClassMetadata(AtendimentoMeta::class)->getTableName();
+                $painelSenhaTable = $this->em->getClassMetadata(PainelSenha::class)->getTableName();
+
+                $helper = new DoctrineHelper($this->em);
+                $historicoColumns = $helper->getEntityColumns(AtendimentoHistorico::class);
+                $historicoMetaColumns = $helper->getEntityColumns(AtendimentoHistoricoMeta::class);
+                $historicoCodifColumns = $helper->getEntityColumns(AtendimentoCodificadoHistorico::class);
+
+                $rows = $conn->fetchAllAssociative(
+                    "SELECT id, status, dt_cheg, atendimento_id FROM {$atendimentoTable} WHERE unidade_id = :unidade",
+                    ['unidade' => $unidadeId],
+                );
+
+                $archiveMap = [];
+                $preservedParentIds = [];
+                $archivedFinished = 0;
+                $expiredPending = 0;
+
+                foreach ($rows as $row) {
+                    $id = (int) $row['id'];
+                    $status = (string) $row['status'];
+                    $dtCheg = (string) $row['dt_cheg'];
+                    $parentId = $row['atendimento_id'] !== null ? (int) $row['atendimento_id'] : null;
+
+                    $isPending = in_array($status, $pendingStatuses, true);
+                    $isRecentPending = $isPending && $dtCheg >= $cutoff;
+
+                    if ($isRecentPending) {
+                        if ($parentId !== null) {
+                            $preservedParentIds[$parentId] = true;
+                        }
+                        continue;
+                    }
+
+                    $archiveMap[$id] = $isPending ? 'expired' : 'finished';
+                }
+
+                // Never delete a parent row referenced by a preserved child row.
+                foreach (array_keys($preservedParentIds) as $parentId) {
+                    unset($archiveMap[$parentId]);
+                }
+
+                foreach ($archiveMap as $kind) {
+                    if ($kind === 'expired') {
+                        $expiredPending++;
+                    } else {
+                        $archivedFinished++;
+                    }
+                }
+
+                $idsToArchive = array_keys($archiveMap);
+
+                $self->preAcumularAtendimentos($conn, $unidade);
+
+                if ($idsToArchive !== []) {
+                    $insertBase = "
+                        INSERT INTO {$historicoTable} (" . join(', ', $historicoColumns) . ")
+                        SELECT a." . join(', a.', $historicoColumns) . "
+                        FROM {$atendimentoTable} a
+                        WHERE a.id IN (:ids)
+                    ";
+
+                    $conn->executeStatement(
+                        "{$insertBase} AND a.atendimento_id IS NULL",
+                        ['ids' => $idsToArchive],
+                        ['ids' => ArrayParameterType::INTEGER],
+                    );
+                    $conn->executeStatement(
+                        "{$insertBase} AND a.atendimento_id IS NOT NULL",
+                        ['ids' => $idsToArchive],
+                        ['ids' => ArrayParameterType::INTEGER],
+                    );
+
+                    $conn->executeStatement(
+                        "
+                            INSERT INTO {$historicoMetaTable} (" . join(', ', $historicoMetaColumns) . ")
+                            SELECT a." . join(', a.', $historicoMetaColumns) . "
+                            FROM {$atendimentoMetaTable} a
+                            WHERE a.atendimento_id IN (:ids)
+                        ",
+                        ['ids' => $idsToArchive],
+                        ['ids' => ArrayParameterType::INTEGER],
+                    );
+
+                    $conn->executeStatement(
+                        "
+                            INSERT INTO {$historicoCodifTable} (" . join(', ', $historicoCodifColumns) . ")
+                            SELECT ac." . join(', ac.', $historicoCodifColumns) . "
+                            FROM {$atendimentoCodifTable} ac
+                            WHERE ac.atendimento_id IN (:ids)
+                        ",
+                        ['ids' => $idsToArchive],
+                        ['ids' => ArrayParameterType::INTEGER],
+                    );
+
+                    $conn->executeStatement(
+                        "DELETE FROM {$atendimentoCodifTable} WHERE atendimento_id IN (:ids)",
+                        ['ids' => $idsToArchive],
+                        ['ids' => ArrayParameterType::INTEGER],
+                    );
+                    $conn->executeStatement(
+                        "DELETE FROM {$atendimentoMetaTable} WHERE atendimento_id IN (:ids)",
+                        ['ids' => $idsToArchive],
+                        ['ids' => ArrayParameterType::INTEGER],
+                    );
+                    $conn->executeStatement(
+                        "DELETE FROM {$atendimentoTable} WHERE atendimento_id IS NOT NULL AND id IN (:ids)",
+                        ['ids' => $idsToArchive],
+                        ['ids' => ArrayParameterType::INTEGER],
+                    );
+                    $conn->executeStatement(
+                        "DELETE FROM {$atendimentoTable} WHERE id IN (:ids)",
+                        ['ids' => $idsToArchive],
+                        ['ids' => ArrayParameterType::INTEGER],
+                    );
+                }
+
+                $conn->executeStatement(
+                    "DELETE FROM {$painelSenhaTable} WHERE unidade_id = :unidade",
+                    ['unidade' => $unidadeId],
+                );
+
+                // Always reset counters on scheduled rollover even if recent pending tickets remain.
+                $this->reiniciarContadores($conn, $unidadeId);
+
+                $preservedCount = (int) $conn->fetchOne(
+                    "SELECT COUNT(*) FROM {$atendimentoTable} WHERE unidade_id = :unidade",
+                    ['unidade' => $unidadeId],
+                );
+
+                return [
+                    'archivedCount' => $archivedFinished,
+                    'expiredPendingCount' => $expiredPending,
+                    'preservedPendingCount' => $preservedCount,
+                ];
+            },
+        );
+
+        return $result;
     }
 
     /** {@inheritdoc} */

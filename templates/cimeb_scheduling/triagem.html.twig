@@ -1,0 +1,779 @@
+{% extends 'cimeb_scheduling/base.html.twig' %}
+
+{% block page_title %}Triagem / Check-in{% endblock %}
+{% block header_title %}Recepção — Check-in de Agendados{% endblock %}
+{% block header_badge %}<span class="cimeb-badge cimeb-tabular">{{ today|date('d/m/Y') }}</span>{% endblock %}
+
+{% block stylesheets %}
+<style>
+.cimeb-ac-wrap { position:relative; }
+.cimeb-ac-menu { position:absolute; top:calc(100% + 4px); left:0; right:0; z-index:40; background:var(--cimeb-surface-lowest); border:1px solid var(--cimeb-outline-variant); border-radius:12px; box-shadow:0 12px 28px rgba(15,23,42,.14); max-height:260px; overflow-y:auto; display:none; padding:6px; }
+.cimeb-ac-menu.is-open { display:flex; flex-direction:column; gap:4px; }
+.cimeb-ac-item { width:100%; border:0; border-radius:8px; background:transparent; padding:10px 12px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:3px; }
+.cimeb-ac-item:hover, .cimeb-ac-item.is-active { background:var(--cimeb-secondary-container); }
+.cimeb-ac-empty { padding:10px 12px; font-size:13px; color:var(--cimeb-on-surface-variant); display:flex; flex-direction:column; gap:8px; }
+.cimeb-selected-patient { border:2px solid var(--cimeb-primary-container); background:var(--cimeb-secondary-container); border-radius:12px; padding:10px 12px; display:none; flex-direction:column; gap:3px; }
+.cimeb-selected-patient.is-visible { display:flex; }
+dialog.cimeb-dialog { border:1px solid var(--cimeb-outline-variant); border-radius:16px; padding:24px; max-width:460px; width:92%; }
+dialog.cimeb-dialog-wide { max-width:680px; width:95%; }
+.cimeb-spacing-chips { display:flex; flex-wrap:wrap; gap:8px; }
+.cimeb-chip-btn { border:1px solid var(--cimeb-outline-variant); background:var(--cimeb-surface-lowest); color:var(--cimeb-on-surface); border-radius:999px; padding:6px 14px; font-size:13px; font-weight:700; cursor:pointer; transition:all 120ms ease; }
+.cimeb-chip-btn:hover { border-color:var(--cimeb-primary-container); color:var(--cimeb-primary); }
+.cimeb-chip-btn.is-active { background:var(--cimeb-primary-container); border-color:var(--cimeb-primary-container); color:#fff; }
+.cimeb-mini-cal-grid { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; }
+.cimeb-mini-cal-head { text-align:center; font-size:11px; font-weight:700; color:var(--cimeb-on-surface-variant); padding:4px 0; text-transform:uppercase; }
+.cimeb-mini-day { border:1px solid transparent; border-radius:8px; padding:6px 2px; text-align:center; font-size:13px; font-weight:600; cursor:pointer; background:var(--cimeb-surface-low); color:var(--cimeb-on-surface); display:flex; flex-direction:column; align-items:center; gap:2px; }
+.cimeb-mini-day.is-out { opacity:.3; pointer-events:none; }
+.cimeb-mini-day.is-disabled { opacity:.38; cursor:not-allowed; background:var(--cimeb-surface-low); }
+.cimeb-mini-day.is-free { background:#DCFCE7; color:#166534; border-color:#86EFAC; }
+.cimeb-mini-day.is-low { background:#FEF3C7; color:#92400E; border-color:#FCD34D; }
+.cimeb-mini-day.is-selected { outline:2px solid var(--cimeb-primary-container); outline-offset:1px; background:var(--cimeb-primary-container); color:#fff; border-color:var(--cimeb-primary-container); }
+.cimeb-mini-day small { font-size:10px; font-weight:600; opacity:.85; }
+.cimeb-period-box { border:1px solid var(--cimeb-outline-variant); border-radius:12px; padding:12px; background:var(--cimeb-surface-low); display:flex; flex-direction:column; gap:8px; }
+.cimeb-period-title { display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:700; color:var(--cimeb-on-surface); }
+.cimeb-time-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.cimeb-time-chip { border:1px solid var(--cimeb-primary-container); background:var(--cimeb-surface-lowest); color:var(--cimeb-primary); border-radius:8px; padding:6px 12px; font-size:13px; font-weight:700; cursor:pointer; font-variant-numeric:tabular-nums; transition:all 120ms ease; }
+.cimeb-time-chip:hover { background:var(--cimeb-primary-container); color:#fff; }
+.cimeb-reschedule-split { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+@media (max-width:640px) { .cimeb-reschedule-split { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="triagem-feedback" class="cimeb-alert" role="status"></div>
+
+<div class="cimeb-grid-12">
+    <section class="cimeb-card cimeb-col-7" aria-label="Buscar paciente agendado hoje">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">Pacientes agendados hoje</h2>
+                <p class="cimeb-muted">Busque pelo Nome ou CPF e clique em <strong>Gerar Senha</strong> para encaminhar o paciente à fila do bloco horário.</p>
+            </div>
+        </header>
+
+        <div class="cimeb-field">
+            <label class="cimeb-label" for="triagem-search">Buscar por Nome ou CPF</label>
+            <input id="triagem-search" type="search" class="cimeb-input" placeholder="Digite o nome ou CPF do paciente..." autofocus>
+        </div>
+
+        <div id="triagem-list" class="cimeb-list">
+            {% if agendamentosHoje is empty %}
+                <p class="cimeb-muted">Nenhum agendamento encontrado para hoje nesta unidade.</p>
+            {% else %}
+                {% for a in agendamentosHoje %}
+                    <article class="cimeb-patient-card">
+                        <div class="cimeb-patient-top">
+                            <strong>{{ a.pacienteNome }}</strong>
+                            <span class="cimeb-badge {{ a.prioridadePeso > 0 ? 'cimeb-badge-error' : '' }}">{{ a.prioridadeNome }}</span>
+                        </div>
+                        <div class="cimeb-mono cimeb-muted cimeb-tabular">
+                            CPF {{ a.pacienteCpf }} • {{ a.servicoNome }} • Bloco {{ a.bloco }} ({{ a.hora }})
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px;">
+                            {% if a.situacao == 'confirmado' %}
+                                <span class="cimeb-badge cimeb-badge-success">Senha já emitida</span>
+                                <button type="button" class="cimeb-btn cimeb-btn-secondary btn-open-reschedule"
+                                    data-source-id="{{ a.id }}"
+                                    data-situacao="confirmado"
+                                    data-paciente-id="{{ a.pacienteId }}"
+                                    data-paciente-nome="{{ a.pacienteNome }}"
+                                    data-servico-id="{{ a.servicoId }}"
+                                    data-prioridade-id="{{ a.prioridadeId ?? 0 }}"
+                                    style="min-height:36px;">
+                                    <span class="material-symbols-outlined" style="font-size:18px;">calendar_add_on</span>
+                                    Agendar Retorno
+                                </button>
+                            {% else %}
+                                <button type="button" class="cimeb-btn cimeb-btn-primary btn-checkin" data-id="{{ a.id }}" style="min-height:36px;">
+                                    <span class="material-symbols-outlined" style="font-size:18px;">confirmation_number</span>
+                                    Gerar Senha
+                                </button>
+                                <button type="button" class="cimeb-btn cimeb-btn-secondary btn-open-reschedule"
+                                    data-source-id="{{ a.id }}"
+                                    data-situacao="agendado"
+                                    data-paciente-id="{{ a.pacienteId }}"
+                                    data-paciente-nome="{{ a.pacienteNome }}"
+                                    data-servico-id="{{ a.servicoId }}"
+                                    data-prioridade-id="{{ a.prioridadeId ?? 0 }}"
+                                    style="min-height:36px;">
+                                    <span class="material-symbols-outlined" style="font-size:18px;">event_repeat</span>
+                                    Reagendar
+                                </button>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </section>
+
+    <aside class="cimeb-card cimeb-col-5" aria-label="Demanda espontânea">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">Exceção: Demanda Espontânea</h2>
+                <p class="cimeb-muted">Use apenas quando o paciente não possui agendamento prévio hoje.</p>
+            </div>
+        </header>
+
+        {% if not allowSpontaneous %}
+            <p class="cimeb-muted">Emissão por demanda espontânea desabilitada em <strong>Admin → Módulos Extras</strong>.</p>
+        {% else %}
+            <form id="spontaneous-form" style="display:flex;flex-direction:column;gap:12px;">
+                <div class="cimeb-field">
+                    <div class="cimeb-patient-top">
+                        <label class="cimeb-label" for="sp-search">Paciente (Nome ou CPF)</label>
+                        <button type="button" id="btn-sp-new-patient" class="cimeb-badge" style="border:0;cursor:pointer;">+ Novo paciente</button>
+                    </div>
+                    <div class="cimeb-ac-wrap">
+                        <input id="sp-search" type="search" class="cimeb-input" placeholder="Digite nome ou CPF..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sp-results">
+                        <input id="sp-paciente-id" type="hidden">
+                        <div id="sp-results" class="cimeb-ac-menu" role="listbox"></div>
+                    </div>
+                </div>
+                <div id="sp-selected-card" class="cimeb-selected-patient" aria-live="polite">
+                    <div class="cimeb-patient-top">
+                        <strong id="sp-selected-name"></strong>
+                        <button type="button" id="btn-sp-clear-patient" class="cimeb-badge" style="border:0;cursor:pointer;">Trocar</button>
+                    </div>
+                    <span id="sp-selected-meta" class="cimeb-mono cimeb-muted"></span>
+                </div>
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="sp-servico">Serviço</label>
+                    <select id="sp-servico" class="cimeb-input" required>
+                        {% for s in servicos %}
+                            <option value="{{ s.id }}">{{ s.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="sp-prioridade">Prioridade</label>
+                    <select id="sp-prioridade" class="cimeb-input" required>
+                        {% for p in prioridades %}
+                            <option value="{{ p.id }}">{{ p.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="cimeb-btn cimeb-btn-secondary">Emitir senha (Demanda Espontânea)</button>
+            </form>
+        {% endif %}
+    </aside>
+</div>
+
+<dialog id="modal-sp-new-patient" class="cimeb-dialog">
+    <h2 class="cimeb-card-title" style="margin-bottom:12px;">Cadastro rápido de paciente</h2>
+    <div id="modal-sp-patient-feedback" class="cimeb-alert" role="status" style="margin-bottom:10px;"></div>
+    <form id="modal-sp-patient-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="cimeb-field">
+            <label class="cimeb-label" for="sp-mp-cpf">CPF</label>
+            <input id="sp-mp-cpf" class="cimeb-input cimeb-mono" placeholder="000.000.000-00" maxlength="14" required>
+        </div>
+        <div class="cimeb-field">
+            <label class="cimeb-label" for="sp-mp-nome">Nome completo</label>
+            <input id="sp-mp-nome" class="cimeb-input" maxlength="150" required>
+        </div>
+        <div class="cimeb-row-2">
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="sp-mp-nasc">Data de nascimento</label>
+                <input id="sp-mp-nasc" type="date" class="cimeb-input" required>
+            </div>
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="sp-mp-tel">Telefone (WhatsApp)</label>
+                <input id="sp-mp-tel" type="tel" class="cimeb-input" placeholder="(71) 99999-9999" required>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="cimeb-btn cimeb-btn-secondary" onclick="document.getElementById('modal-sp-new-patient').close()">Cancelar</button>
+            <button type="submit" class="cimeb-btn cimeb-btn-primary">Salvar e selecionar</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="modal-reschedule" class="cimeb-dialog cimeb-dialog-wide">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;">
+        <div>
+            <h2 id="rs-title" class="cimeb-card-title">Reagendar / Retorno</h2>
+            <p id="rs-subtitle" class="cimeb-muted" style="margin-top:2px;"></p>
+        </div>
+        <button type="button" class="cimeb-btn cimeb-btn-secondary" style="min-height:34px;padding:0 12px;" onclick="document.getElementById('modal-reschedule').close()">Fechar</button>
+    </div>
+
+    <div id="rs-feedback" class="cimeb-alert" role="status" style="margin-bottom:10px;"></div>
+
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+        <div class="cimeb-spacing-chips" role="group" aria-label="Espaçamento rápido">
+            <button type="button" class="cimeb-chip-btn rs-offset-btn is-active" data-months="1">+1 mês</button>
+            <button type="button" class="cimeb-chip-btn rs-offset-btn" data-months="2">+2 meses</button>
+            <button type="button" class="cimeb-chip-btn rs-offset-btn" data-months="3">+3 meses</button>
+        </div>
+
+        <select id="rs-servico" class="cimeb-input" style="width:auto;min-width:200px;">
+            {% for s in servicos %}
+                <option value="{{ s.id }}">{{ s.nome }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="cimeb-reschedule-split">
+        <div style="border:1px solid var(--cimeb-outline-variant);border-radius:12px;padding:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                <button type="button" id="rs-prev-month" class="cimeb-btn cimeb-btn-secondary" style="min-height:30px;padding:0 10px;">&lsaquo;</button>
+                <strong id="rs-month-label" style="font-size:14px;">Carregando...</strong>
+                <button type="button" id="rs-next-month" class="cimeb-btn cimeb-btn-secondary" style="min-height:30px;padding:0 10px;">&rsaquo;</button>
+            </div>
+            <div class="cimeb-mini-cal-grid" style="margin-bottom:4px;">
+                <div class="cimeb-mini-cal-head">Seg</div>
+                <div class="cimeb-mini-cal-head">Ter</div>
+                <div class="cimeb-mini-cal-head">Qua</div>
+                <div class="cimeb-mini-cal-head">Qui</div>
+                <div class="cimeb-mini-cal-head">Sex</div>
+                <div class="cimeb-mini-cal-head">Sáb</div>
+                <div class="cimeb-mini-cal-head">Dom</div>
+            </div>
+            <div id="rs-cal-days" class="cimeb-mini-cal-grid"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            <div id="rs-day-heading" style="font-weight:700;font-size:14px;color:var(--cimeb-primary);">Selecione um dia disponível</div>
+            <div id="rs-periods" style="display:flex;flex-direction:column;gap:10px;">
+                <p class="cimeb-muted">Escolha um dia verde/amarelo no calendário para ver os horários de Manhã e Tarde.</p>
+            </div>
+        </div>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    const searchUrl = '{{ path('cimeb_scheduling_triagem_search') }}';
+    const checkinBaseUrl = '{{ path('cimeb_scheduling_triagem_checkin', { id: 999999 }) }}';
+    const spontaneousUrl = '{{ path('cimeb_scheduling_triagem_spontaneous') }}';
+    const pacienteSearchUrl = '{{ path('cimeb_scheduling_pacientes_search') }}';
+    const pacienteCreateUrl = '{{ path('cimeb_scheduling_pacientes_create') }}';
+    const availabilityUrl = '{{ path('cimeb_scheduling_triagem_availability') }}';
+    const daySlotsUrl = '{{ path('cimeb_scheduling_triagem_day_slots') }}';
+    const rescheduleUrl = '{{ path('cimeb_scheduling_triagem_reschedule') }}';
+    const todayIso = '{{ today|date('Y-m-d') }}';
+
+    const searchInput = document.getElementById('triagem-search');
+    const listEl = document.getElementById('triagem-list');
+    const feedback = document.getElementById('triagem-feedback');
+
+    function esc(v) {
+        return String(v ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
+
+    function showFeedback(type, msg) {
+        feedback.className = 'cimeb-alert is-visible is-' + type;
+        feedback.textContent = msg;
+    }
+
+    function bindCheckinButtons() {
+        listEl.querySelectorAll('.btn-checkin').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                const res = await fetch(checkinBaseUrl.replace('999999', btn.dataset.id), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({}),
+                });
+                const data = await res.json();
+                if (res.status === 201) {
+                    showFeedback('success', `Senha ${data.senha} emitida para ${data.paciente} (${data.prioridade})!`);
+                    doSearch(searchInput.value);
+                    return;
+                }
+                btn.disabled = false;
+                showFeedback('error', data.error || 'Erro ao gerar senha.');
+            });
+        });
+        listEl.querySelectorAll('.btn-open-reschedule').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                openRescheduleModal({
+                    sourceAgendamentoId: Number(btn.dataset.sourceId || 0),
+                    situacao: btn.dataset.situacao || 'agendado',
+                    pacienteId: Number(btn.dataset.pacienteId || 0),
+                    pacienteNome: btn.dataset.pacienteNome || '',
+                    servicoId: Number(btn.dataset.servicoId || 0),
+                    prioridadeId: Number(btn.dataset.prioridadeId || 0),
+                });
+            });
+        });
+    }
+
+    function renderBookings(items) {
+        if (!items.length) {
+            listEl.innerHTML = '<p class="cimeb-muted">Nenhum agendamento encontrado para esta busca.</p>';
+            return;
+        }
+        listEl.innerHTML = items.map((a) => `
+            <article class="cimeb-patient-card">
+                <div class="cimeb-patient-top">
+                    <strong>${esc(a.pacienteNome)}</strong>
+                    <span class="cimeb-badge ${a.prioridadePeso > 0 ? 'cimeb-badge-error' : ''}">${esc(a.prioridadeNome)}</span>
+                </div>
+                <div class="cimeb-mono cimeb-muted cimeb-tabular">
+                    CPF ${esc(a.pacienteCpf)} • ${esc(a.servicoNome)} • Bloco ${esc(a.bloco)} (${esc(a.hora)})
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px;">
+                    ${a.situacao === 'confirmado'
+                        ? `<span class="cimeb-badge cimeb-badge-success">Senha já emitida</span>
+                           <button type="button" class="cimeb-btn cimeb-btn-secondary btn-open-reschedule"
+                               data-source-id="${a.id}" data-situacao="confirmado"
+                               data-paciente-id="${a.pacienteId}" data-paciente-nome="${esc(a.pacienteNome)}"
+                               data-servico-id="${a.servicoId}" data-prioridade-id="${a.prioridadeId || 0}"
+                               style="min-height:36px;">Agendar Retorno</button>`
+                        : `<button type="button" class="cimeb-btn cimeb-btn-primary btn-checkin" data-id="${a.id}" style="min-height:36px;">Gerar Senha</button>
+                           <button type="button" class="cimeb-btn cimeb-btn-secondary btn-open-reschedule"
+                               data-source-id="${a.id}" data-situacao="agendado"
+                               data-paciente-id="${a.pacienteId}" data-paciente-nome="${esc(a.pacienteNome)}"
+                               data-servico-id="${a.servicoId}" data-prioridade-id="${a.prioridadeId || 0}"
+                               style="min-height:36px;">Reagendar</button>`}
+                </div>
+            </article>
+        `).join('');
+        bindCheckinButtons();
+    }
+
+    async function doSearch(term) {
+        const res = await fetch(`${searchUrl}?q=${encodeURIComponent(term.trim())}`, { headers: { Accept: 'application/json' } });
+        const data = await res.json();
+        renderBookings(data.agendamentos || []);
+    }
+
+    let timer = null;
+    searchInput.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => doSearch(searchInput.value), 250);
+    });
+    bindCheckinButtons();
+
+    // Spontaneous demand autocomplete + quick patient registration + submit
+    const spForm = document.getElementById('spontaneous-form');
+    if (spForm) {
+        const spSearch = document.getElementById('sp-search');
+        const spResults = document.getElementById('sp-results');
+        const spPid = document.getElementById('sp-paciente-id');
+        const spSelectedCard = document.getElementById('sp-selected-card');
+        const spSelectedName = document.getElementById('sp-selected-name');
+        const spSelectedMeta = document.getElementById('sp-selected-meta');
+        const spClearBtn = document.getElementById('btn-sp-clear-patient');
+        const spPrioritySelect = document.getElementById('sp-prioridade');
+
+        const spModal = document.getElementById('modal-sp-new-patient');
+        const spModalForm = document.getElementById('modal-sp-patient-form');
+        const spModalFeedback = document.getElementById('modal-sp-patient-feedback');
+
+        let spItems = [];
+        let spActiveIndex = -1;
+        let spAbort = null;
+        let spTimer = null;
+
+        function openSpMenu() {
+            spResults.classList.add('is-open');
+            spSearch.setAttribute('aria-expanded', 'true');
+        }
+
+        function closeSpMenu() {
+            spResults.classList.remove('is-open');
+            spSearch.setAttribute('aria-expanded', 'false');
+            spActiveIndex = -1;
+        }
+
+        function selectSpPatient(p) {
+            spPid.value = String(p.id);
+            spSearch.value = p.nome;
+            spSelectedName.textContent = p.nome;
+            spSelectedMeta.textContent = `CPF ${p.cpfFormatado}${p.idade !== null ? ' • ' + p.idade + ' anos' : ''}${p.suggestedPriorityName ? ' • ' + p.suggestedPriorityName : ''}`;
+            spSelectedCard.classList.add('is-visible');
+            if (p.suggestedPriorityId) {
+                spPrioritySelect.value = String(p.suggestedPriorityId);
+            }
+            closeSpMenu();
+        }
+
+        function clearSpPatient() {
+            spPid.value = '';
+            spSearch.value = '';
+            spSelectedCard.classList.remove('is-visible');
+            spSearch.focus();
+        }
+
+        spClearBtn.addEventListener('click', clearSpPatient);
+
+        function resetSpNewPatientModal() {
+            spModalForm.reset();
+            spModalFeedback.className = 'cimeb-alert';
+            spModalFeedback.textContent = '';
+        }
+
+        function openSpNewPatientModal(prefill = '') {
+            resetSpNewPatientModal();
+            const trimmed = prefill.trim();
+            if (trimmed) {
+                if (/^[\d.\-\s]+$/.test(trimmed)) {
+                    document.getElementById('sp-mp-cpf').value = trimmed;
+                } else {
+                    document.getElementById('sp-mp-nome').value = trimmed;
+                }
+            }
+            spModal.showModal();
+            (document.getElementById('sp-mp-cpf').value ? document.getElementById('sp-mp-nome') : document.getElementById('sp-mp-cpf')).focus();
+        }
+
+        document.getElementById('btn-sp-new-patient').addEventListener('click', () => openSpNewPatientModal(''));
+
+        spModalForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch(pacienteCreateUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    cpf: document.getElementById('sp-mp-cpf').value,
+                    nome: document.getElementById('sp-mp-nome').value,
+                    dataNascimento: document.getElementById('sp-mp-nasc').value,
+                    telefone: document.getElementById('sp-mp-tel').value,
+                }),
+            });
+            const data = await res.json();
+            if ((res.status === 201 || res.status === 409) && data.paciente) {
+                selectSpPatient(data.paciente);
+                resetSpNewPatientModal();
+                spModal.close();
+                return;
+            }
+            spModalFeedback.className = 'cimeb-alert is-visible is-error';
+            spModalFeedback.textContent = typeof data.error === 'object' ? Object.values(data.error).join(' ') : (data.error || 'Erro ao cadastrar paciente.');
+        });
+
+        function renderSpPatients(items, q) {
+            spItems = items;
+            spActiveIndex = -1;
+            if (!items.length) {
+                const safeQ = esc(q);
+                spResults.innerHTML = `
+                    <div class="cimeb-ac-empty">
+                        <span>Nenhum paciente encontrado${safeQ ? ` para "<strong>${safeQ}</strong>"` : ''}.</span>
+                        <button type="button" id="btn-sp-ac-quick-new" class="cimeb-btn cimeb-btn-secondary" style="min-height:34px;font-size:13px;">+ Cadastrar novo paciente</button>
+                    </div>
+                `;
+                const quickBtn = document.getElementById('btn-sp-ac-quick-new');
+                if (quickBtn) {
+                    quickBtn.addEventListener('click', () => {
+                        closeSpMenu();
+                        openSpNewPatientModal(q);
+                    });
+                }
+                openSpMenu();
+                return;
+            }
+            spResults.innerHTML = items.map((p, idx) => `
+                <button type="button" class="cimeb-ac-item" role="option" data-idx="${idx}">
+                    <div class="cimeb-patient-top">
+                        <strong>${esc(p.nome)}</strong>
+                        ${p.suggestedPriorityName ? `<span class="cimeb-badge">${esc(p.suggestedPriorityName)}</span>` : ''}
+                    </div>
+                    <span class="cimeb-mono cimeb-muted">CPF ${esc(p.cpfFormatado)}${p.idade !== null ? ' • ' + p.idade + ' anos' : ''}</span>
+                </button>
+            `).join('');
+            spResults.querySelectorAll('.cimeb-ac-item').forEach((opt) => {
+                opt.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    const idx = Number(opt.dataset.idx);
+                    if (spItems[idx]) selectSpPatient(spItems[idx]);
+                });
+            });
+            openSpMenu();
+        }
+
+        async function runSpSearch(q) {
+            if (spAbort) spAbort.abort();
+            spAbort = new AbortController();
+            spResults.innerHTML = '<div class="cimeb-ac-empty">Buscando...</div>';
+            openSpMenu();
+            try {
+                const res = await fetch(`${pacienteSearchUrl}?q=${encodeURIComponent(q)}&limit=8`, {
+                    headers: { Accept: 'application/json' },
+                    signal: spAbort.signal,
+                });
+                const data = await res.json();
+                renderSpPatients(data.pacientes || [], q);
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    spResults.innerHTML = '<div class="cimeb-ac-empty">Erro ao buscar pacientes.</div>';
+                }
+            }
+        }
+
+        spSearch.addEventListener('focus', () => {
+            if (!spPid.value) runSpSearch(spSearch.value.trim());
+        });
+
+        spSearch.addEventListener('input', () => {
+            if (spPid.value) {
+                spPid.value = '';
+                spSelectedCard.classList.remove('is-visible');
+            }
+            clearTimeout(spTimer);
+            const q = spSearch.value.trim();
+            spTimer = setTimeout(() => runSpSearch(q), 120);
+        });
+
+        spSearch.addEventListener('keydown', (e) => {
+            if (!spResults.classList.contains('is-open')) return;
+            const btns = spResults.querySelectorAll('.cimeb-ac-item');
+            if (e.key === 'ArrowDown' && btns.length) {
+                e.preventDefault();
+                spActiveIndex = (spActiveIndex + 1) % btns.length;
+                btns.forEach((b, i) => b.classList.toggle('is-active', i === spActiveIndex));
+            } else if (e.key === 'ArrowUp' && btns.length) {
+                e.preventDefault();
+                spActiveIndex = (spActiveIndex - 1 + btns.length) % btns.length;
+                btns.forEach((b, i) => b.classList.toggle('is-active', i === spActiveIndex));
+            } else if (e.key === 'Enter' && spActiveIndex >= 0 && spItems[spActiveIndex]) {
+                e.preventDefault();
+                selectSpPatient(spItems[spActiveIndex]);
+            } else if (e.key === 'Escape') {
+                closeSpMenu();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.cimeb-ac-wrap')) closeSpMenu();
+        });
+
+        spForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!spPid.value) {
+                showFeedback('error', 'Selecione um paciente antes de emitir a senha.');
+                return;
+            }
+            const res = await fetch(spontaneousUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    pacienteId: Number(spPid.value),
+                    servicoId: Number(document.getElementById('sp-servico').value),
+                    prioridadeId: Number(spPrioritySelect.value),
+                }),
+            });
+            const data = await res.json();
+            if (res.status === 201) {
+                feedback.className = 'cimeb-alert is-visible is-success';
+                feedback.innerHTML = `
+                    <span>Senha <strong>${esc(data.senha)}</strong> emitida por demanda espontânea para <strong>${esc(data.paciente)}</strong>!</span>
+                    <button type="button" id="btn-sp-after-return" class="cimeb-btn cimeb-btn-secondary" style="min-height:30px;padding:0 12px;font-size:12px;margin-left:10px;">Agendar Retorno</button>
+                `;
+                const afterBtn = document.getElementById('btn-sp-after-return');
+                if (afterBtn) {
+                    afterBtn.addEventListener('click', () => openRescheduleModal({
+                        sourceAgendamentoId: 0,
+                        situacao: 'confirmado',
+                        pacienteId: Number(data.pacienteId || 0),
+                        pacienteNome: data.paciente || '',
+                        servicoId: Number(data.servicoId || 0),
+                        prioridadeId: Number(data.prioridadeId || 0),
+                    }));
+                }
+                clearSpPatient();
+                return;
+            }
+            showFeedback('error', data.error || 'Erro ao emitir senha.');
+        });
+    }
+
+    // 2-click Reschedule / Return Modal (+1m / +2m / +3m + mini-calendar + Manhã/Tarde slots)
+    const rsModal = document.getElementById('modal-reschedule');
+    const rsTitle = document.getElementById('rs-title');
+    const rsSubtitle = document.getElementById('rs-subtitle');
+    const rsFeedback = document.getElementById('rs-feedback');
+    const rsServico = document.getElementById('rs-servico');
+    const rsMonthLabel = document.getElementById('rs-month-label');
+    const rsCalDays = document.getElementById('rs-cal-days');
+    const rsDayHeading = document.getElementById('rs-day-heading');
+    const rsPeriods = document.getElementById('rs-periods');
+
+    let rsCtx = null;
+    let rsYear = Number(todayIso.slice(0, 4));
+    let rsMonth = Number(todayIso.slice(5, 7));
+    let rsSelectedDate = null;
+
+    function addMonthsIso(baseIso, months) {
+        const [y, m, d] = baseIso.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1 + months, d));
+        const yy = dt.getUTCFullYear();
+        const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(dt.getUTCDate()).padStart(2, '0');
+        return { year: yy, month: dt.getUTCMonth() + 1, iso: `${yy}-${mm}-${dd}` };
+    }
+
+    function formatIsoBr(iso) {
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    function openRescheduleModal(ctx) {
+        rsCtx = ctx;
+        const isReschedule = ctx.sourceAgendamentoId > 0 && ctx.situacao === 'agendado';
+        rsTitle.textContent = isReschedule ? `Reagendar — ${ctx.pacienteNome}` : `Agendar Retorno — ${ctx.pacienteNome}`;
+        rsSubtitle.textContent = isReschedule
+            ? 'A vaga de hoje será liberada automaticamente ao clicar no novo horário.'
+            : 'Mantém o atendimento de hoje e cria um novo agendamento futuro.';
+        rsFeedback.className = 'cimeb-alert';
+        rsFeedback.textContent = '';
+
+        if (ctx.servicoId > 0) {
+            rsServico.value = String(ctx.servicoId);
+        }
+
+        document.querySelectorAll('.rs-offset-btn').forEach((b) => {
+            b.classList.toggle('is-active', b.dataset.months === '1');
+        });
+
+        const target = addMonthsIso(todayIso, 1);
+        rsModal.showModal();
+        loadRescheduleMonth(target.year, target.month, target.iso);
+    }
+
+    async function loadRescheduleMonth(year, month, targetIso = '') {
+        rsYear = year;
+        rsMonth = month;
+        rsMonthLabel.textContent = 'Carregando...';
+        rsCalDays.innerHTML = '';
+        rsPeriods.innerHTML = '<p class="cimeb-muted">Buscando datas disponíveis...</p>';
+
+        const servicoId = Number(rsServico.value || 0);
+        const res = await fetch(
+            `${availabilityUrl}?servico=${servicoId}&ano=${year}&mes=${month}&alvo=${encodeURIComponent(targetIso)}`,
+            { headers: { Accept: 'application/json' } },
+        );
+        const data = await res.json();
+        rsMonthLabel.textContent = data.monthLabel || `${month}/${year}`;
+        rsSelectedDate = data.suggestedDate || null;
+
+        rsCalDays.innerHTML = (data.days || []).map((d) => {
+            const clickable = d.inMonth && d.freeSlots > 0 && d.date >= todayIso;
+            let cls = 'cimeb-mini-day';
+            if (!d.inMonth) cls += ' is-out';
+            else if (!clickable) cls += ' is-disabled';
+            else if (d.status === 'poucas_vagas') cls += ' is-low';
+            else cls += ' is-free';
+            if (d.date === rsSelectedDate) cls += ' is-selected';
+
+            return `<button type="button" class="${cls}" ${clickable ? '' : 'disabled'} data-date="${d.date}">
+                <span>${d.day}</span>
+                ${clickable ? `<small>${d.freeSlots}</small>` : ''}
+            </button>`;
+        }).join('');
+
+        rsCalDays.querySelectorAll('.cimeb-mini-day:not([disabled])').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                rsSelectedDate = btn.dataset.date;
+                rsCalDays.querySelectorAll('.cimeb-mini-day').forEach((b) => b.classList.toggle('is-selected', b.dataset.date === rsSelectedDate));
+                loadRescheduleDaySlots(rsSelectedDate);
+            });
+        });
+
+        if (rsSelectedDate) {
+            loadRescheduleDaySlots(rsSelectedDate);
+        } else {
+            rsDayHeading.textContent = 'Sem vagas disponíveis neste mês';
+            rsPeriods.innerHTML = '<p class="cimeb-muted">Use as setas ou os atalhos (+1m, +2m, +3m) para escolher outro mês.</p>';
+        }
+    }
+
+    async function loadRescheduleDaySlots(dateIso) {
+        rsDayHeading.textContent = `Horários livres em ${formatIsoBr(dateIso)}`;
+        rsPeriods.innerHTML = '<p class="cimeb-muted">Carregando horários...</p>';
+
+        const servicoId = Number(rsServico.value || 0);
+        const res = await fetch(
+            `${daySlotsUrl}?servico=${servicoId}&data=${encodeURIComponent(dateIso)}`,
+            { headers: { Accept: 'application/json' } },
+        );
+        const data = await res.json();
+
+        const sections = [
+            { label: 'Manhã', icon: 'wb_sunny', items: data.manha || [] },
+            { label: 'Tarde', icon: 'wb_twilight', items: data.tarde || [] },
+            { label: 'Noite', icon: 'dark_mode', items: data.noite || [] },
+        ].filter((s) => s.items.length > 0 || s.label !== 'Noite');
+
+        if ((data.totalFree || 0) === 0) {
+            rsPeriods.innerHTML = '<p class="cimeb-muted">Nenhuma vaga livre nesta data.</p>';
+            return;
+        }
+
+        rsPeriods.innerHTML = sections.map((sec) => `
+            <div class="cimeb-period-box">
+                <div class="cimeb-period-title">
+                    <span style="display:inline-flex;align-items:center;gap:6px;">
+                        <span class="material-symbols-outlined" style="font-size:17px;">${sec.icon}</span>
+                        ${sec.label}
+                    </span>
+                    <span class="cimeb-badge ${sec.items.length ? 'cimeb-badge-success' : 'cimeb-badge-neutral'}">${sec.items.length} livre(s)</span>
+                </div>
+                ${sec.items.length
+                    ? `<div class="cimeb-time-chips">${sec.items.map((sl) => `
+                        <button type="button" class="cimeb-time-chip rs-book-chip" data-time="${esc(sl.time)}" data-turno-id="${sl.turnoId}">${esc(sl.time)}</button>
+                      `).join('')}</div>`
+                    : '<span class="cimeb-muted" style="font-size:12px;">Sem vagas livres neste período.</span>'}
+            </div>
+        `).join('');
+
+        rsPeriods.querySelectorAll('.rs-book-chip').forEach((chip) => {
+            chip.addEventListener('click', () => confirmRescheduleSlot(dateIso, chip.dataset.time, Number(chip.dataset.turnoId), chip));
+        });
+    }
+
+    async function confirmRescheduleSlot(dateIso, time, turnoId, chipBtn) {
+        if (!rsCtx) return;
+        chipBtn.disabled = true;
+        rsFeedback.className = 'cimeb-alert';
+        const res = await fetch(rescheduleUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+                sourceAgendamentoId: rsCtx.sourceAgendamentoId,
+                pacienteId: rsCtx.pacienteId,
+                servicoId: Number(rsServico.value || rsCtx.servicoId),
+                turnoId: turnoId,
+                prioridadeId: rsCtx.prioridadeId,
+                data: dateIso,
+                hora: time,
+            }),
+        });
+        const data = await res.json();
+        if (res.status === 201) {
+            rsModal.close();
+            const verb = data.mode === 'reagendado' ? 'Reagendado' : 'Retorno agendado';
+            showFeedback('success', `${verb} para ${data.pacienteNome} em ${data.dataBr} às ${data.hora} (${data.servicoNome})!`);
+            doSearch(searchInput.value);
+            return;
+        }
+        chipBtn.disabled = false;
+        rsFeedback.className = 'cimeb-alert is-visible is-error';
+        rsFeedback.textContent = data.error || 'Não foi possível concluir o reagendamento.';
+    }
+
+    document.querySelectorAll('.rs-offset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.rs-offset-btn').forEach((b) => b.classList.remove('is-active'));
+            btn.classList.add('is-active');
+            const target = addMonthsIso(todayIso, Number(btn.dataset.months || 1));
+            loadRescheduleMonth(target.year, target.month, target.iso);
+        });
+    });
+
+    rsServico.addEventListener('change', () => loadRescheduleMonth(rsYear, rsMonth, rsSelectedDate || ''));
+    document.getElementById('rs-prev-month').addEventListener('click', () => {
+        const d = new Date(Date.UTC(rsYear, rsMonth - 2, 1));
+        loadRescheduleMonth(d.getUTCFullYear(), d.getUTCMonth() + 1, '');
+    });
+    document.getElementById('rs-next-month').addEventListener('click', () => {
+        const d = new Date(Date.UTC(rsYear, rsMonth, 1));
+        loadRescheduleMonth(d.getUTCFullYear(), d.getUTCMonth() + 1, '');
+    });
+})();
+</script>
+{% endblock %}

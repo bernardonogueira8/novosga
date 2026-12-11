@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:oasis:names:tc:xliff:document:1.2 http://docs.oasis-open.org/xliff/v1.2/os/xliff-core-1.2-strict.xsd">
+    <file source-language="en" target-language="en" datatype="plaintext" original="CimebDetailedSchedulingBundle.en.xlf">
+        <body>
+            <trans-unit id="module.name">
+                <source>module.name</source>
+                <target>Detailed Scheduling</target>
+            </trans-unit>
+            <trans-unit id="module.description">
+                <source>module.description</source>
+                <target>Hospital shift-based scheduling grid, CPF patient registry, and schedule closure management</target>
+            </trans-unit>
+            <trans-unit id="error.turno.service_required">
+                <source>error.turno.service_required</source>
+                <target>Select a valid unity service.</target>
+            </trans-unit>
+            <trans-unit id="error.turno.invalid_name">
+                <source>error.turno.invalid_name</source>
+                <target>Enter a valid shift name (up to 60 characters).</target>
+            </trans-unit>
+            <trans-unit id="error.turno.invalid_days">
+                <source>error.turno.invalid_days</source>
+                <target>Select at least one weekday.</target>
+            </trans-unit>
+            <trans-unit id="error.turno.invalid_hours">
+                <source>error.turno.invalid_hours</source>
+                <target>Enter valid whole hours with end hour greater than start hour.</target>
+            </trans-unit>
+            <trans-unit id="error.turno.invalid_slots">
+                <source>error.turno.invalid_slots</source>
+                <target>Enter a valid number of vacancies for the shift.</target>
+            </trans-unit>
+            <trans-unit id="error.turno.overlap">
+                <source>error.turno.overlap</source>
+                <target>An active shift with overlapping hours already exists for this service on the selected weekdays.</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.invalid_period">
+                <source>error.fechamento.invalid_period</source>
+                <target>Enter a valid period (end date must be on or after start date).</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.turno_required">
+                <source>error.fechamento.turno_required</source>
+                <target>Select the shift to close.</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.invalid_hours">
+                <source>error.fechamento.invalid_hours</source>
+                <target>Enter valid start and end times (end must be after start).</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.invalid_scope">
+                <source>error.fechamento.invalid_scope</source>
+                <target>Invalid closure scope.</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.reason_required">
+                <source>error.fechamento.reason_required</source>
+                <target>Provide the closure reason (when choosing Other, specify the reason).</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.conflict">
+                <source>error.fechamento.conflict</source>
+                <target>Cannot close schedule because there are already scheduled patients in this period.</target>
+            </trans-unit>
+            <trans-unit id="error.fechamento.all_units_admin">
+                <source>error.fechamento.all_units_admin</source>
+                <target>Only administrators can close the schedule for all unities.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.past_date">
+                <source>error.grade.past_date</source>
+                <target>Cannot schedule on past dates.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.horizon_exceeded">
+                <source>error.grade.horizon_exceeded</source>
+                <target>The date exceeds the maximum 2-year scheduling horizon.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.past_slot">
+                <source>error.grade.past_slot</source>
+                <target>Cannot book an elapsed time slot for today.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.closed">
+                <source>error.grade.closed</source>
+                <target>The schedule is closed for this date or shift.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.invalid_slot">
+                <source>error.grade.invalid_slot</source>
+                <target>The selected time slot does not exist in this day's schedule grid.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.duplicate_same_service">
+                <source>error.grade.duplicate_same_service</source>
+                <target>This patient already has an active appointment for this same service on this date.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.slot_occupied">
+                <source>error.grade.slot_occupied</source>
+                <target>This slot is already occupied by another patient.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.invalid_booking">
+                <source>error.grade.invalid_booking</source>
+                <target>Appointment not found or invalid for this unity.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.cannot_cancel">
+                <source>error.grade.cannot_cancel</source>
+                <target>Only pending appointments can be canceled.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.capacity_below_booked">
+                <source>error.grade.capacity_below_booked</source>
+                <target>Cannot reduce daily capacity below the number of already booked appointments.</target>
+            </trans-unit>
+            <trans-unit id="error.grade.spontaneous_disabled">
+                <source>error.grade.spontaneous_disabled</source>
+                <target>Spontaneous demand ticket issuance is disabled for this shift.</target>
+            </trans-unit>
+        </body>
+    </file>
+</xliff>

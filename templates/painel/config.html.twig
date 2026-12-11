@@ -1,0 +1,364 @@
+{% extends "base.html.twig" %}
+
+{% block title %}Configuração Avançada — {{ painel.nome }}{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h1 class="mb-1">
+            <i class="fa fa-sliders" aria-hidden="true"></i>
+            Configuração Avançada — {{ painel.nome }}
+        </h1>
+        <p class="text-muted mb-0">Personalize layout hospitalar, cores Normal/Prioridade, mídia 16:9 (IPTV/YouTube/Slides/Avisos), som de alerta e vocalização.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('painel_show', { publicId: painel.publicId }) }}" class="btn btn-success" target="_blank">
+            <i class="fa fa-tv"></i> Abrir Painel
+        </a>
+        <a href="{{ path('painel_show', { publicId: painel.publicId, demo: 1 }) }}" class="btn btn-outline-primary" target="_blank">
+            <i class="fa fa-play-circle"></i> Modo Demo
+        </a>
+        <a href="{{ path('novosga_panel_edit', { id: painel.id }) }}" class="btn btn-outline-secondary">
+            <i class="fa fa-chevron-left"></i> Voltar ao Painel
+        </a>
+    </div>
+</div>
+
+{% include 'flashMessages.html.twig' %}
+
+<form method="post" action="{{ path('cimeb_panel_config_edit', { id: painel.id }) }}" id="panel-advanced-form">
+    <input type="hidden" name="_token" value="{{ csrf_token('cimeb_panel_config') }}">
+
+    <ul class="nav nav-tabs mb-4" id="panelConfigTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-interface" data-bs-toggle="tab" data-bs-target="#pane-interface" type="button" role="tab">
+                <i class="fa fa-paint-brush me-1"></i> Interface &amp; Cores
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-media" data-bs-toggle="tab" data-bs-target="#pane-media" type="button" role="tab">
+                <i class="fa fa-film me-1"></i> Mídia &amp; IPTV (16:9)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-sound" data-bs-toggle="tab" data-bs-target="#pane-sound" type="button" role="tab">
+                <i class="fa fa-volume-up me-1"></i> Som &amp; Voz (TTS)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <!-- TAB 1: INTERFACE & CORES -->
+        <div class="tab-pane fade show active" id="pane-interface" role="tabpanel">
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold" for="cfg-locale">Idioma (Relógio e Voz)</label>
+                    <select id="cfg-locale" name="locale" class="form-select">
+                        <option value="pt_BR" {% if settings.locale == 'pt_BR' %}selected{% endif %}>Português (Brasil)</option>
+                        <option value="en" {% if settings.locale == 'en' %}selected{% endif %}>English</option>
+                        <option value="es" {% if settings.locale == 'es' %}selected{% endif %}>Español</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold" for="cfg-footer-text">Texto do rodapé (Unidade)</label>
+                    <input id="cfg-footer-text" type="text" name="footerText" class="form-control" maxlength="140"
+                        value="{{ settings.footerText }}"
+                        placeholder="{{ painel.unidade ? painel.unidade.nome : 'Unidade de Saúde' }}">
+                    <div class="form-text">Deixe em branco para usar automaticamente o nome da unidade.</div>
+                </div>
+                <div class="col-md-4 d-flex align-items-center pt-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="cfg-show-patient" name="showPatientName" value="1" {% if settings.showPatientName %}checked{% endif %}>
+                        <label class="form-check-label fw-semibold" for="cfg-show-patient">Exibir nome do paciente no painel e histórico</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold d-block">Presets de Cores (1 clique)</label>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for preset in presets %}
+                        <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2 js-apply-preset"
+                            data-colors="{{ preset.colors|json_encode|e('html_attr') }}">
+                            <span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #cbd5e1;background:{{ preset.swatch[0] }};"></span>
+                            <span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #cbd5e1;background:{{ preset.swatch[1] }};"></span>
+                            <span>{{ preset.name }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% set colorGroups = [
+                { title: 'Área Principal (Palco)', fields: [
+                    { name: 'pageBgColorNormal', label: 'Fundo Normal', val: settings.pageBgColorNormal },
+                    { name: 'pageFontColorNormal', label: 'Texto Normal', val: settings.pageFontColorNormal },
+                    { name: 'pageBgColorPriority', label: 'Fundo Prioridade', val: settings.pageBgColorPriority },
+                    { name: 'pageFontColorPriority', label: 'Texto Prioridade', val: settings.pageFontColorPriority },
+                    { name: 'featuredFontColorNormal', label: 'Senha Normal', val: settings.featuredFontColorNormal },
+                    { name: 'featuredFontColorPriority', label: 'Senha Prioridade', val: settings.featuredFontColorPriority },
+                ]},
+                { title: 'Lateral & Histórico', fields: [
+                    { name: 'sidebarBgColorNormal', label: 'Fundo Lateral (Normal)', val: settings.sidebarBgColorNormal },
+                    { name: 'sidebarFontColorNormal', label: 'Título Lateral (Normal)', val: settings.sidebarFontColorNormal },
+                    { name: 'sidebarBgColorPriority', label: 'Fundo Lateral (Prioridade)', val: settings.sidebarBgColorPriority },
+                    { name: 'sidebarFontColorPriority', label: 'Título Lateral (Prioridade)', val: settings.sidebarFontColorPriority },
+                    { name: 'historyFontColorNormal', label: 'Histórico Normal', val: settings.historyFontColorNormal },
+                    { name: 'historyFontColorPriority', label: 'Histórico Prioridade', val: settings.historyFontColorPriority },
+                ]},
+                { title: 'Rodapé & Relógio', fields: [
+                    { name: 'footerBgColorNormal', label: 'Rodapé Fundo (Normal)', val: settings.footerBgColorNormal },
+                    { name: 'footerFontColorNormal', label: 'Rodapé Texto (Normal)', val: settings.footerFontColorNormal },
+                    { name: 'footerBgColorPriority', label: 'Rodapé Fundo (Prioridade)', val: settings.footerBgColorPriority },
+                    { name: 'footerFontColorPriority', label: 'Rodapé Texto (Prioridade)', val: settings.footerFontColorPriority },
+                    { name: 'clockBgColorNormal', label: 'Relógio Fundo (Normal)', val: settings.clockBgColorNormal },
+                    { name: 'clockFontColorNormal', label: 'Relógio Texto (Normal)', val: settings.clockFontColorNormal },
+                    { name: 'clockBgColorPriority', label: 'Relógio Fundo (Prioridade)', val: settings.clockBgColorPriority },
+                    { name: 'clockFontColorPriority', label: 'Relógio Texto (Prioridade)', val: settings.clockFontColorPriority },
+                ]},
+            ] %}
+
+            {% for group in colorGroups %}
+                <fieldset class="border rounded p-3 mb-3">
+                    <legend class="float-none w-auto px-2 fs-6 fw-semibold text-muted">{{ group.title }}</legend>
+                    <div class="row g-3">
+                        {% for f in group.fields %}
+                            <div class="col-6 col-md-4 col-lg-2">
+                                <label class="form-label small mb-1" for="color-{{ f.name }}">{{ f.label }}</label>
+                                <input id="color-{{ f.name }}" type="color" name="{{ f.name }}" value="{{ f.val }}" class="form-control form-control-color w-100">
+                            </div>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+            {% endfor %}
+        </div>
+
+        <!-- TAB 2: MÍDIA & IPTV -->
+        <div class="tab-pane fade" id="pane-media" role="tabpanel">
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="cfg-media-enabled" name="mediaEnabled" value="1" {% if settings.mediaEnabled %}checked{% endif %}>
+                <label class="form-check-label fw-semibold" for="cfg-media-enabled">Exibir área de mídia / informativos (16:9 acima do histórico)</label>
+            </div>
+
+            <div id="media-fields-wrap">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold" for="cfg-media-type">Tipo de mídia</label>
+                        <select id="cfg-media-type" name="mediaType" class="form-select">
+                            <option value="slides" {% if settings.mediaType == 'slides' %}selected{% endif %}>Slides de Imagens / Avisos Institucionais (Offline)</option>
+                            <option value="iptv" {% if settings.mediaType == 'iptv' %}selected{% endif %}>IPTV / Transmissão ao vivo (HLS .m3u8)</option>
+                            <option value="video" {% if settings.mediaType == 'video' %}selected{% endif %}>Vídeo direto (MP4 / WebM)</option>
+                            <option value="youtube" {% if settings.mediaType == 'youtube' %}selected{% endif %}>YouTube (Vídeo ou Playlist)</option>
+                            <option value="iframe" {% if settings.mediaType == 'iframe' %}selected{% endif %}>Página Web / iFrame</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3" id="wrap-media-interval">
+                        <label class="form-label fw-semibold" for="cfg-media-interval">Intervalo dos slides (segundos)</label>
+                        <input id="cfg-media-interval" type="number" min="3" max="120" name="mediaInterval" value="{{ settings.mediaInterval }}" class="form-control">
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end pb-2">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="cfg-media-muted" name="mediaMuted" value="1" {% if settings.mediaMuted %}checked{% endif %}>
+                            <label class="form-check-label" for="cfg-media-muted">Iniciar mídia sem som (recomendado; reduz áudio durante chamadas)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slides -->
+                <div id="wrap-media-slides" class="mb-3">
+                    <label class="form-label fw-semibold" for="cfg-media-slides">URLs das imagens (uma por linha)</label>
+                    <textarea id="cfg-media-slides" name="mediaSlides" rows="4" class="form-control" placeholder="https://exemplo.gov.br/campanha-vacina.jpg">{{ settings.mediaSlides }}</textarea>
+                    <div class="form-text">Deixe em branco para exibir automaticamente os avisos institucionais de saúde (100% offline).</div>
+                </div>
+
+                <!-- IPTV M3U Loader -->
+                <div id="wrap-media-iptv" class="border rounded p-3 mb-3 bg-light">
+                    <label class="form-label fw-semibold" for="cfg-media-playlist">Carregar lista M3U / M3U8 de canais IPTV (opcional)</label>
+                    <div class="input-group mb-2">
+                        <input id="cfg-media-playlist" type="text" name="mediaPlaylistUrl" value="{{ settings.mediaPlaylistUrl }}" class="form-control" placeholder="https://.../playlist.m3u">
+                        <button type="button" id="btn-load-m3u" class="btn btn-info text-white">
+                            <i class="fa fa-download"></i> Carregar canais
+                        </button>
+                    </div>
+                    <div id="m3u-status" class="small text-muted mb-2"></div>
+                    <div id="m3u-picker" class="d-none">
+                        <input type="search" id="m3u-search" class="form-control form-control-sm mb-2" placeholder="Filtrar canal ou grupo...">
+                        <div id="m3u-channels" class="list-group" style="max-height:220px;overflow-y:auto;"></div>
+                    </div>
+                </div>
+
+                <!-- Direct URL + Channel Name -->
+                <div id="wrap-media-url" class="row g-3 mb-3">
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold" for="cfg-media-url">URL da mídia / Stream (.m3u8, YouTube, MP4 ou iFrame)</label>
+                        <input id="cfg-media-url" type="text" name="mediaUrl" value="{{ settings.mediaUrl }}" class="form-control" placeholder="https://...">
+                    </div>
+                    <div class="col-md-4" id="wrap-channel-name">
+                        <label class="form-label fw-semibold" for="cfg-media-channel">Nome do canal (selo AO VIVO)</label>
+                        <input id="cfg-media-channel" type="text" name="mediaChannelName" value="{{ settings.mediaChannelName }}" class="form-control" maxlength="120" placeholder="Ex.: TV Brasil">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: SOM & VOZ -->
+        <div class="tab-pane fade" id="pane-sound" role="tabpanel">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="cfg-alert">Som de alerta na chamada</label>
+                    <div class="input-group">
+                        <select id="cfg-alert" name="alert" class="form-select">
+                            {% for file, label in alerts %}
+                                <option value="{{ file }}" {% if settings.alert == file %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" id="btn-test-alert" class="btn btn-outline-primary">
+                            <i class="fa fa-play"></i> Testar som
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold d-block">Síntese de voz (Web Speech API)</label>
+                    <div class="d-flex align-items-center gap-3 pt-1">
+                        <div class="form-check form-switch mb-0">
+                            <input class="form-check-input" type="checkbox" id="cfg-speech" name="speech" value="1" {% if settings.speech %}checked{% endif %}>
+                            <label class="form-check-label" for="cfg-speech">Vocalizar nome do paciente, senha e local</label>
+                        </div>
+                        <button type="button" id="btn-test-speech" class="btn btn-outline-primary btn-sm">
+                            <i class="fa fa-volume-up"></i> Testar voz
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-4">
+    <div class="d-flex align-items-center gap-2">
+        <button type="submit" class="btn btn-primary btn-lg">
+            <i class="fa fa-check"></i> Salvar configurações avançadas
+        </button>
+        <a href="{{ path('novosga_panel_edit', { id: painel.id }) }}" class="btn btn-link text-decoration-none">Cancelar</a>
+    </div>
+</form>
+
+<script>
+(function () {
+    const soundBase = '{{ asset('sound/alert') }}';
+
+    // Color presets
+    document.querySelectorAll('.js-apply-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const colors = JSON.parse(btn.dataset.colors || '{}');
+            Object.entries(colors).forEach(([name, hex]) => {
+                const input = document.getElementById('color-' + name);
+                if (input) input.value = hex;
+            });
+        });
+    });
+
+    // Media field visibility
+    const mediaEnabled = document.getElementById('cfg-media-enabled');
+    const mediaType = document.getElementById('cfg-media-type');
+    function syncMediaVisibility() {
+        const enabled = mediaEnabled.checked;
+        document.getElementById('media-fields-wrap').style.opacity = enabled ? '1' : '0.45';
+        const type = mediaType.value;
+        document.getElementById('wrap-media-slides').classList.toggle('d-none', type !== 'slides');
+        document.getElementById('wrap-media-interval').classList.toggle('d-none', type !== 'slides');
+        document.getElementById('wrap-media-iptv').classList.toggle('d-none', type !== 'iptv');
+        document.getElementById('wrap-media-url').classList.toggle('d-none', type === 'slides');
+        document.getElementById('wrap-channel-name').classList.toggle('d-none', type !== 'iptv');
+    }
+    mediaEnabled.addEventListener('change', syncMediaVisibility);
+    mediaType.addEventListener('change', syncMediaVisibility);
+    syncMediaVisibility();
+
+    // M3U playlist loader
+    let m3uChannels = [];
+    const m3uListEl = document.getElementById('m3u-channels');
+    const m3uStatus = document.getElementById('m3u-status');
+    const m3uPicker = document.getElementById('m3u-picker');
+    const m3uSearch = document.getElementById('m3u-search');
+
+    function normalizeM3uUrl(url) {
+        const trimmed = (url || '').trim();
+        const gh = trimmed.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/i);
+        return gh ? `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3]}` : trimmed;
+    }
+
+    function parseM3u(content) {
+        if (!content || /#EXT-X-STREAM-INF|#EXT-X-TARGETDURATION/i.test(content)) return [];
+        const lines = content.split(/\r?\n/);
+        const out = [];
+        let cur = null;
+        for (const raw of lines) {
+            const line = raw.trim();
+            if (!line) continue;
+            if (line.startsWith('#EXTINF:')) {
+                const name = (line.match(/,(.+)$/) || [])[1] || (line.match(/tvg-name="([^"]*)"/i) || [])[1] || '';
+                const group = (line.match(/group-title="([^"]*)"/i) || [])[1] || 'Geral';
+                cur = { name: name.trim() || `Canal ${out.length + 1}`, group: group.trim() };
+            } else if (!line.startsWith('#') && /^https?:\/\//i.test(line)) {
+                out.push({ name: cur ? cur.name : `Canal ${out.length + 1}`, group: cur ? cur.group : 'Geral', url: line });
+                cur = null;
+            }
+        }
+        return out;
+    }
+
+    function renderM3uChannels() {
+        const q = (m3uSearch.value || '').trim().toLowerCase();
+        const filtered = q ? m3uChannels.filter((c) => c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)) : m3uChannels;
+        m3uListEl.innerHTML = '';
+        filtered.slice(0, 120).forEach((ch) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center py-1';
+            btn.innerHTML = `<span>${ch.name.replace(/</g, '&lt;')}</span><span class="badge bg-secondary">${ch.group.replace(/</g, '&lt;')}</span>`;
+            btn.addEventListener('click', () => {
+                document.getElementById('cfg-media-url').value = ch.url;
+                document.getElementById('cfg-media-channel').value = ch.name;
+            });
+            m3uListEl.appendChild(btn);
+        });
+    }
+
+    document.getElementById('btn-load-m3u').addEventListener('click', async () => {
+        const rawUrl = document.getElementById('cfg-media-playlist').value;
+        const url = normalizeM3uUrl(rawUrl);
+        if (!url) return;
+        m3uStatus.textContent = 'Carregando lista M3U...';
+        try {
+            const res = await fetch(url);
+            const text = await res.text();
+            m3uChannels = parseM3u(text);
+            if (!m3uChannels.length) {
+                m3uStatus.textContent = 'Nenhum canal encontrado nesta lista.';
+                m3uPicker.classList.add('d-none');
+                return;
+            }
+            m3uStatus.textContent = `${m3uChannels.length} canal(is) carregado(s). Clique para selecionar:`;
+            m3uPicker.classList.remove('d-none');
+            renderM3uChannels();
+        } catch (err) {
+            m3uStatus.textContent = 'Não foi possível carregar a lista M3U (verifique URL ou CORS).';
+        }
+    });
+    m3uSearch.addEventListener('input', renderM3uChannels);
+
+    // Sound & Speech testers
+    document.getElementById('btn-test-alert').addEventListener('click', () => {
+        const file = document.getElementById('cfg-alert').value || 'ekiga-vm.wav';
+        new Audio(soundBase.replace(/\/$/, '') + '/' + file).play().catch(() => {});
+    });
+
+    document.getElementById('btn-test-speech').addEventListener('click', () => {
+        if (typeof window.speechSynthesis === 'undefined') return;
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance('Maria Aparecida, Senha P R 004, Consultório 03');
+        msg.lang = (document.getElementById('cfg-locale').value || 'pt_BR').replace('_', '-');
+        window.speechSynthesis.speak(msg);
+    });
+})();
+</script>
+{% endblock %}

@@ -15,6 +15,7 @@ namespace App\Security\Voter;
 
 use App\Entity\Usuario;
 use App\Security\UserProvider;
+use App\Service\ExtraModulesSettingsService;
 use Novosga\Settings\InstalledModule;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -29,6 +30,11 @@ final class ModuleAccessVoter extends Voter
 {
     private const VIEW = 'view';
 
+    public function __construct(
+        private readonly ExtraModulesSettingsService $extraModulesSettings,
+    ) {
+    }
+
     protected function supports(string $attribute, mixed $subject): bool
     {
         return in_array($attribute, [self::VIEW]) && $subject instanceof InstalledModule;
@@ -39,6 +45,19 @@ final class ModuleAccessVoter extends Voter
         $user = $token->getUser();
 
         if (!$user instanceof Usuario) {
+            return false;
+        }
+
+        $unidade = $user->getLotacao()?->getUnidade();
+
+        if (
+            $this->extraModulesSettings->isExtraModuleKey($subject->key)
+            && !$this->extraModulesSettings->isEnabledForUnidade($subject->key, $unidade)
+        ) {
+            return false;
+        }
+
+        if ($this->extraModulesSettings->isNativeModuleReplacedForUnidade($subject->key, $unidade)) {
             return false;
         }
 

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="{{ locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block page_title %}Agendamento Detalhado{% endblock %} | CIMEB • {{ title }}</title>
+    <link rel="shortcut icon" href="{{ asset('images/favicon.png') }}" />
+    <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/cimeb-scheduling.css') }}">
+    {% block stylesheets %}{% endblock %}
+</head>
+<body class="cimeb-body" data-mercure-url="{{ mercure_url }}">
+    <div class="cimeb-shell">
+        <aside class="cimeb-sidebar">
+            <div>
+                <a href="{{ path('cimeb_scheduling_index') }}" class="cimeb-brand">
+                    <div class="cimeb-brand-icon">
+                        <span class="material-symbols-outlined">local_hospital</span>
+                    </div>
+                    <div>
+                        <div class="cimeb-brand-title">CIMEB</div>
+                        <div class="cimeb-brand-sub">Agendamento</div>
+                    </div>
+                </a>
+
+                <nav class="cimeb-nav" aria-label="Navegação principal">
+                    <a href="{{ path('cimeb_scheduling_calendario_index') }}" class="cimeb-nav-item {% if activeNav == 'calendario' %}is-active{% endif %}">
+                        <span class="cimeb-nav-left">
+                            <span class="material-symbols-outlined">calendar_month</span>
+                            <span>Dias Livres</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('cimeb_scheduling_grade_index') }}" class="cimeb-nav-item {% if activeNav == 'grade' %}is-active{% endif %}">
+                        <span class="cimeb-nav-left">
+                            <span class="material-symbols-outlined">schedule</span>
+                            <span>Grade do Dia</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('cimeb_scheduling_triagem_index') }}" class="cimeb-nav-item {% if activeNav == 'triagem' %}is-active{% endif %}">
+                        <span class="cimeb-nav-left">
+                            <span class="material-symbols-outlined">how_to_reg</span>
+                            <span>Triagem / Check-in</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('novosga_attendance_index') }}" class="cimeb-nav-item">
+                        <span class="cimeb-nav-left">
+                            <span class="material-symbols-outlined">medical_services</span>
+                            <span>Atendimento</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('cimeb_scheduling_pacientes_page') }}" class="cimeb-nav-item {% if activeNav == 'pacientes' %}is-active{% endif %}">
+                        <span class="cimeb-nav-left">
+                            <span class="material-symbols-outlined">person_search</span>
+                            <span>Pacientes (CPF)</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('cimeb_scheduling_turnos_index') }}" class="cimeb-nav-item {% if activeNav == 'turnos' %}is-active{% endif %}">
+                        <span class="cimeb-nav-left">
+                            <span class="material-symbols-outlined">tune</span>
+                            <span>Configurar Turnos</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('cimeb_scheduling_fechamentos_index') }}" class="cimeb-nav-item {% if activeNav == 'fechamentos' %}is-active{% endif %}">
+                        <span class="cimeb-nav-left">
+                            <span class="material-symbols-outlined">event_busy</span>
+                            <span>Fechar Agenda</span>
+                        </span>
+                    </a>
+                    <a href="{{ path('cimeb_scheduling_whatsapp_index') }}" class="cimeb-nav-item {% if activeNav == 'whatsapp' %}is-active{% endif %}">
+                        <span class="cimeb-nav-left">
+                            <span class="material-symbols-outlined">chat</span>
+                            <span>WhatsApp (OpenWA)</span>
+                        </span>
+                    </a>
+                </nav>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;">
+                <a href="{{ path('home') }}" class="cimeb-btn cimeb-btn-secondary">
+                    <span class="material-symbols-outlined" style="font-size:18px;">arrow_back</span>
+                    <span>Voltar ao NovoSGA</span>
+                </a>
+                <div class="cimeb-unit-box">
+                    <div class="cimeb-unit-status">
+                        <span class="cimeb-dot" aria-hidden="true"></span>
+                        <span>{{ unidade ? unidade.nome : 'Sem unidade ativa' }}</span>
+                    </div>
+                    <span class="cimeb-muted cimeb-tabular">CIMEB • Agenda &amp; WhatsApp</span>
+                </div>
+            </div>
+        </aside>
+
+        <div class="cimeb-main-col">
+            <header class="cimeb-header">
+                <div class="cimeb-header-left">
+                    <h1>{% block header_title %}Agendamento Detalhado{% endblock %}</h1>
+                    {% block header_badge %}{% endblock %}
+                </div>
+                <div class="cimeb-user-pill">
+                    <span class="material-symbols-outlined" style="font-size:18px;color:var(--cimeb-primary-container);">person</span>
+                    <span>{{ app.user }}</span>
+                </div>
+            </header>
+
+            <main class="cimeb-workspace">
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        <div class="cimeb-alert is-visible {{ type == 'error' ? 'is-error' : 'is-success' }}" role="status">{{ message }}</div>
+                    {% endfor %}
+                {% endfor %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {% block javascripts %}{% endblock %}
+</body>
+</html>

@@ -25,6 +25,8 @@ services:
     # this creates a service per class whose id is the fully-qualified class name
     App\:
         resource: '../src/'
+        exclude:
+            - '../src/Module/*/Cimeb*Bundle.php'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
@@ -73,6 +75,8 @@ services:
 
     # default service implementation
     Novosga\Service\QueueOrderingServiceInterface: '@App\Service\DefaultQueueOrderingService'
+    App\Module\DetailedScheduling\Service\PacienteLookupProviderInterface: '@App\Module\DetailedScheduling\Service\HttpPacienteLookupProvider'
+    App\Module\DetailedScheduling\Service\WhatsApp\WhatsAppGatewayInterface: '@App\Module\DetailedScheduling\Service\WhatsApp\OpenWaGateway'
 
     # storage factory
     Novosga\Infrastructure\StorageInterface:

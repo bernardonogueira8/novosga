@@ -1,0 +1,224 @@
+{% extends 'cimeb_scheduling/base.html.twig' %}
+
+{% block page_title %}Pacientes e Consulta por CPF{% endblock %}
+{% block header_title %}Pacientes e Consulta por CPF{% endblock %}
+
+{% block header_badge %}
+    <span class="cimeb-badge {{ cpfLookupConfigured ? 'cimeb-badge-success' : 'cimeb-badge-neutral' }}">
+        {{ cpfLookupConfigured ? 'API CPF ativa' : 'API CPF aguardando configuração' }}
+    </span>
+{% endblock %}
+
+{% block content %}
+    <div class="cimeb-grid-12">
+        <section class="cimeb-card cimeb-col-7" aria-label="Busca de pacientes">
+            <header class="cimeb-card-header">
+                <div>
+                    <h2 class="cimeb-card-title">Buscar paciente</h2>
+                    <p class="cimeb-muted">Pesquise rapidamente por Nome completo ou CPF na base hospitalar.</p>
+                </div>
+            </header>
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="paciente-search-input">Nome ou CPF do paciente</label>
+                <input id="paciente-search-input" type="search" class="cimeb-input" placeholder="Digite o nome ou CPF (ex.: 000.000.000-00)">
+            </div>
+
+            <div id="paciente-search-results" class="cimeb-list">
+                <p class="cimeb-muted">Digite ao menos 2 caracteres para buscar pacientes cadastrados.</p>
+            </div>
+        </section>
+
+        <section class="cimeb-card cimeb-col-5" aria-label="Cadastro rápido de paciente">
+            <header class="cimeb-card-header">
+                <div>
+                    <h2 class="cimeb-card-title">Cadastro rápido de paciente</h2>
+                    <p class="cimeb-muted">Informe o CPF para verificar a base local (e futura API externa) antes de salvar.</p>
+                </div>
+            </header>
+
+            <div id="paciente-feedback" class="cimeb-alert" role="status"></div>
+
+            <form id="paciente-create-form" style="display:flex;flex-direction:column;gap:14px;">
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="paciente-cpf">CPF</label>
+                    <div style="display:flex;gap:8px;">
+                        <input id="paciente-cpf" name="cpf" type="text" class="cimeb-input cimeb-mono" placeholder="000.000.000-00" maxlength="14" required>
+                        <button type="button" id="btn-lookup-cpf" class="cimeb-btn cimeb-btn-secondary" style="white-space:nowrap;">
+                            Consultar
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="paciente-nome">Nome completo</label>
+                    <input id="paciente-nome" name="nome" type="text" class="cimeb-input" placeholder="Ex.: Maria Aparecida Silva" maxlength="150" required>
+                </div>
+
+                <div class="cimeb-row-2">
+                    <div class="cimeb-field">
+                        <label class="cimeb-label" for="paciente-nascimento">Data de nascimento</label>
+                        <input id="paciente-nascimento" name="dataNascimento" type="date" class="cimeb-input cimeb-tabular" required>
+                    </div>
+
+                    <div class="cimeb-field">
+                        <label class="cimeb-label" for="paciente-telefone">Telefone (WhatsApp)</label>
+                        <input id="paciente-telefone" name="telefone" type="tel" class="cimeb-input cimeb-tabular" placeholder="(71) 99999-9999" maxlength="20" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="cimeb-btn cimeb-btn-primary">
+                    <span class="material-symbols-outlined" style="font-size:18px;">person_add</span>
+                    <span>Salvar paciente</span>
+                </button>
+            </form>
+        </section>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    const searchUrl = '{{ path('cimeb_scheduling_pacientes_search') }}';
+    const createUrl = '{{ path('cimeb_scheduling_pacientes_create') }}';
+    const lookupBaseUrl = '{{ path('cimeb_scheduling_pacientes_lookup_cpf', { cpf: '__CPF__' }) }}';
+
+    const searchInput = document.getElementById('paciente-search-input');
+    const resultsEl = document.getElementById('paciente-search-results');
+    const form = document.getElementById('paciente-create-form');
+    const feedback = document.getElementById('paciente-feedback');
+    const cpfInput = document.getElementById('paciente-cpf');
+    const nomeInput = document.getElementById('paciente-nome');
+    const nascInput = document.getElementById('paciente-nascimento');
+    const telInput = document.getElementById('paciente-telefone');
+    const lookupBtn = document.getElementById('btn-lookup-cpf');
+
+    let debounceTimer = null;
+
+    function showFeedback(type, message) {
+        feedback.className = 'cimeb-alert is-visible is-' + type;
+        feedback.textContent = message;
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
+
+    function renderPacientes(items) {
+        if (!items || items.length === 0) {
+            resultsEl.innerHTML = '<p class="cimeb-muted">Nenhum paciente encontrado para esta busca.</p>';
+            return;
+        }
+
+        resultsEl.innerHTML = items.map((p) => {
+            const ageText = p.idade !== null && p.idade !== undefined ? ` • ${p.idade} anos` : '';
+            const priorityBadge = p.suggestedPriorityName
+                ? `<span class="cimeb-badge">${escapeHtml(p.suggestedPriorityName)}</span>`
+                : '';
+
+            return `
+                <article class="cimeb-patient-card">
+                    <div class="cimeb-patient-top">
+                        <strong>${escapeHtml(p.nome)}</strong>
+                        ${priorityBadge}
+                    </div>
+                    <div class="cimeb-mono cimeb-muted cimeb-tabular">
+                        CPF ${escapeHtml(p.cpfFormatado)}${ageText}${p.telefoneFormatado ? ' • ' + escapeHtml(p.telefoneFormatado) : ''}
+                    </div>
+                </article>
+            `;
+        }).join('');
+    }
+
+    async function doSearch(term) {
+        if (term.trim().length < 2) {
+            resultsEl.innerHTML = '<p class="cimeb-muted">Digite ao menos 2 caracteres para buscar pacientes cadastrados.</p>';
+            return;
+        }
+        const res = await fetch(`${searchUrl}?q=${encodeURIComponent(term.trim())}`, {
+            headers: { 'Accept': 'application/json' },
+        });
+        const data = await res.json();
+        renderPacientes(data.pacientes || []);
+    }
+
+    searchInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => doSearch(searchInput.value), 250);
+    });
+
+    lookupBtn.addEventListener('click', async () => {
+        const cpf = cpfInput.value.replace(/\D+/g, '');
+        if (cpf.length !== 11) {
+            showFeedback('error', 'Informe um CPF com 11 dígitos para consultar.');
+            return;
+        }
+
+        showFeedback('info', 'Consultando CPF...');
+        const res = await fetch(lookupBaseUrl.replace('__CPF__', encodeURIComponent(cpf)), {
+            headers: { 'Accept': 'application/json' },
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            showFeedback('error', data.error || 'CPF inválido.');
+            return;
+        }
+
+        if (data.found && data.paciente) {
+            nomeInput.value = data.paciente.nome || '';
+            nascInput.value = data.paciente.dataNascimento || '';
+            telInput.value = data.paciente.telefoneFormatado || data.paciente.telefone || '';
+            if (data.source === 'local') {
+                showFeedback('info', 'Paciente já cadastrado na base local.');
+                renderPacientes([data.paciente]);
+            } else {
+                showFeedback('success', 'Dados preenchidos pela API de CPF. Confira e clique em Salvar paciente.');
+            }
+        } else {
+            showFeedback('info', 'CPF não encontrado. Preencha os dados para cadastrar manualmente.');
+        }
+    });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            cpf: cpfInput.value,
+            nome: nomeInput.value,
+            dataNascimento: nascInput.value,
+            telefone: telInput.value,
+        };
+
+        const res = await fetch(createUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (res.status === 201 && data.paciente) {
+            showFeedback('success', `Paciente ${data.paciente.nome} cadastrado com sucesso!`);
+            renderPacientes([data.paciente]);
+            form.reset();
+            return;
+        }
+
+        if (res.status === 409 && data.paciente) {
+            showFeedback('info', data.error || 'Já existe um paciente cadastrado com este CPF.');
+            renderPacientes([data.paciente]);
+            return;
+        }
+
+        const errMsg = typeof data.error === 'object'
+            ? Object.values(data.error).join(' ')
+            : (data.error || 'Não foi possível salvar o paciente.');
+        showFeedback('error', errMsg);
+    });
+})();
+</script>
+{% endblock %}

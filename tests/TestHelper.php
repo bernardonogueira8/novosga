@@ -50,6 +50,13 @@ final class TestHelper
 
     public static function removeTestData(EntityManagerInterface $em): void
     {
+        $em->getConnection()->executeQuery('DELETE FROM agenda_whatsapp_sessoes');
+        $em->getConnection()->executeQuery('DELETE FROM agenda_whatsapp_notificacoes');
+        $em->getConnection()->executeQuery('DELETE FROM agendamento_detalhes');
+        $em->getConnection()->executeQuery('DELETE FROM agenda_lista_espera');
+        $em->getConnection()->executeQuery('DELETE FROM agenda_excecoes_diarias');
+        $em->getConnection()->executeQuery('DELETE FROM agenda_fechamentos');
+        $em->getConnection()->executeQuery('DELETE FROM agenda_turnos');
         $em->getConnection()->executeQuery('DELETE FROM contador');
         $em->getConnection()->executeQuery('DELETE FROM painel_senha');
         $em->getConnection()->executeQuery('DELETE FROM servicos_unidades');

@@ -15,12 +15,14 @@ namespace App\Controller;
 
 use App\Entity\Painel;
 use App\Entity\PainelSenha;
+use App\Service\PainelExtendedSettingsService;
 use Doctrine\ORM\EntityManagerInterface;
 use Novosga\Entity\PainelServicoInterface;
 use Novosga\Entity\ServicoInterface;
 use Novosga\Service\PainelServiceInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -34,15 +36,22 @@ class PainelController extends AbstractController
 {
     #[Route('/{publicId:painel}', name: 'show', methods: ['GET'])]
     public function show(
+        Request $request,
         Painel $painel,
         ParameterBagInterface $params,
         PainelServiceInterface $painelService,
+        PainelExtendedSettingsService $extendedService,
     ): Response {
+        $nativeSettings = $painelService->loadSettings($painel);
+        $extendedSettings = $extendedService->load($painel);
+        $panelConfig = $extendedService->toFrontendConfig($painel, $nativeSettings, $extendedSettings);
 
         return $this->render('painel/show.html.twig', [
             'painel' => $painel,
             'mercureUrl' => $params->get('mercure_url'),
-            'settings' => $painelService->loadSettings($painel),
+            'settings' => $nativeSettings,
+            'panelConfig' => $panelConfig,
+            'demoMode' => $request->query->getBoolean('demo'),
         ]);
     }
 

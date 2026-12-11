@@ -1,0 +1,505 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fechamento de Agenda — CIMEB Agendamento</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EA',
+        'on-success-container': '#0D5322',
+        'warning': '#8C4F00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFEEE1',
+        'on-warning-container': '#6B3B00',
+        'light-primary': '#004F79',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#00689D',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#486177',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E7F2FF',
+        'light-on-secondary-container': '#003351',
+        'light-tertiary': '#703E00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFDCBF',
+        'light-on-tertiary-container': '#4B2800',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F7F9FE',
+        'light-on-background': '#191C1F',
+        'light-surface': '#F7F9FE',
+        'light-surface-dim': '#D8DADF',
+        'light-surface-bright': '#F7F9FE',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3F8',
+        'light-surface-container': '#ECEEF3',
+        'light-surface-container-high': '#E6E8ED',
+        'light-surface-container-highest': '#E0E2E7',
+        'light-on-surface': '#191C1F',
+        'light-surface-variant': '#DCE3ED',
+        'light-on-surface-variant': '#40484F',
+        'light-outline': '#707880',
+        'light-outline-variant': '#C0C7D0',
+        'light-inverse-surface': '#2D3135',
+        'light-inverse-on-surface': '#EFF1F6',
+        'light-inverse-primary': '#92CCFF',
+        'dark-primary': '#92CCFF',
+        'dark-on-primary': '#003351',
+        'dark-primary-container': '#00689D',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#B0C9E3',
+        'dark-on-secondary': '#193347',
+        'dark-secondary-container': '#334C61',
+        'dark-on-secondary-container': '#E7F2FF',
+        'dark-tertiary': '#FFB874',
+        'dark-on-tertiary': '#4B2800',
+        'dark-tertiary-container': '#925300',
+        'dark-on-tertiary-container': '#FFD8B7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#101417',
+        'dark-on-background': '#E0E2E7',
+        'dark-surface': '#101417',
+        'dark-surface-dim': '#101417',
+        'dark-surface-bright': '#36393D',
+        'dark-surface-container-lowest': '#0B0F12',
+        'dark-surface-container-low': '#191C1F',
+        'dark-surface-container': '#1D2024',
+        'dark-surface-container-high': '#272A2E',
+        'dark-surface-container-highest': '#323539',
+        'dark-on-surface': '#E0E2E7',
+        'dark-surface-variant': '#40484F',
+        'dark-on-surface-variant': '#C0C7D0',
+        'dark-outline': '#8A919A',
+        'dark-outline-variant': '#40484F',
+        'dark-inverse-surface': '#E0E2E7',
+        'dark-inverse-on-surface': '#2D3135',
+        'dark-inverse-primary': '#006497',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- App Shell: Sidebar -->
+    <aside class="w-64 shrink-0 min-h-[1024px] bg-light-surface-container-lowest border-r border-light-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand -->
+        <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <div class="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]">local_hospital</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">CIMEB</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Agendamento</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navegação principal" class="flex flex-col gap-gutter-xs">
+          <a href="../calendario-dias-livres/CalendarioDiasLivres.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">calendar_month</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Dias Livres</span>
+          </a>
+          <a href="../grade-horarios-paciente/GradeHorariosPaciente.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">schedule</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Grade do Dia</span>
+          </a>
+          <a href="../configuracao-turno-vagas/ConfiguracaoTurnoVagas.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">tune</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Configurar Turnos</span>
+          </a>
+          <a href="../fechamento-agenda/FechamentoAgenda.html" aria-current="page" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-light-secondary-container text-light-on-secondary-container font-body transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]">event_busy</span>
+            <span data-design-text-token="label-lg" class="font-body text-label-lg">Fechar Agenda</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Unit Status -->
+      <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface">Guichê 04 • Recepção</span>
+        </div>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">11 dez 2026 • Turno Ativo</span>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 flex flex-col min-h-[1024px] min-w-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- App Shell: Top Header -->
+      <header class="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-md shrink-0">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Fechamento de Agenda</h1>
+          <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+            <span data-design-text-token="label-sm" class="font-body text-label-sm">Bloqueios e Feriados</span>
+          </span>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-low border border-light-outline-variant">
+            <span class="material-symbols-outlined text-[18px] text-light-primary-container" aria-hidden="true">person</span>
+            <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface">Ana Paula • Recepção</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-7xl w-full mx-auto">
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left: Closure Configuration Form -->
+          <section aria-label="Configurar fechamento de agenda" class="lg:col-span-5 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-lg">
+            <header class="flex flex-col gap-gutter-xs pb-gutter-md border-b border-light-surface-container-high">
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Novo Fechamento</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Defina o período, o turno ou dia inteiro e o motivo para bloquear novos agendamentos.</p>
+            </header>
+
+            <form id="closureForm" class="flex flex-col gap-gutter-md">
+              <!-- Service -->
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Serviço abrangido</span>
+                <select id="closureService" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary-container focus:ring-2 focus:ring-light-secondary-container">
+                  <option value="Todos os serviços" selected>Todos os serviços da unidade</option>
+                  <option value="Consulta Clínica — Sala 03">Consulta Clínica — Sala 03</option>
+                  <option value="Exames Laboratoriais — Sala 01">Exames Laboratoriais — Sala 01</option>
+                  <option value="Eletrocardiograma — Sala 02">Eletrocardiograma — Sala 02</option>
+                  <option value="Curativos e Enfermagem — Sala 04">Curativos e Enfermagem — Sala 04</option>
+                </select>
+              </label>
+
+              <!-- Date Range -->
+              <div class="grid grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">De (data inicial)</span>
+                  <input id="closureStartDate" type="date" value="2026-12-24" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums focus:border-light-primary-container focus:ring-2 focus:ring-light-secondary-container">
+                </label>
+
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Até (data final)</span>
+                  <input id="closureEndDate" type="date" value="2026-12-25" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface tabular-nums focus:border-light-primary-container focus:ring-2 focus:ring-light-secondary-container">
+                </label>
+              </div>
+              <span id="periodDurationHint" data-design-text-token="body-sm" class="font-body text-body-sm text-light-primary tabular-nums">Período selecionado: 2 dias consecutivos</span>
+
+              <!-- Scope: Whole Day vs Specific Shift -->
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Abrangência</span>
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <button type="button" data-scope="Dia inteiro" class="scope-btn rounded-md border-2 border-light-primary-container bg-light-secondary-container p-gutter-sm flex items-center justify-center gap-gutter-xs text-light-on-secondary-container cursor-pointer transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">today</span>
+                    <span data-design-text-token="label-lg" class="font-body text-label-lg">Dia inteiro</span>
+                  </button>
+                  <button type="button" data-scope="Turno específico" class="scope-btn rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-sm flex items-center justify-center gap-gutter-xs text-light-on-surface hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+                    <span data-design-text-token="label-lg" class="font-body text-label-lg">Por turno</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Shift Selector (shown when Por turno is selected) -->
+              <div id="shiftOptionsGroup" class="hidden rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-surface">Qual turno fechar?</span>
+                  <select id="closureShift" class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface">
+                    <option value="Manhã (08:00 – 12:00)">Manhã (08:00 – 12:00)</option>
+                    <option value="Tarde (13:00 – 17:00)">Tarde (13:00 – 17:00)</option>
+                    <option value="Horário personalizado">Horário personalizado</option>
+                  </select>
+                </label>
+              </div>
+
+              <!-- Reason Selection -->
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Motivo do fechamento</span>
+                <div class="grid grid-cols-2 gap-gutter-xs">
+                  <button type="button" data-reason="Feriado" class="reason-btn px-gutter-md py-gutter-sm rounded-md border-2 border-light-primary-container bg-light-secondary-container text-light-on-secondary-container font-body text-label-lg text-left cursor-pointer transition-colors duration-state-change">
+                    Feriado
+                  </button>
+                  <button type="button" data-reason="Ponto facultativo" class="reason-btn px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg text-left hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                    Ponto facultativo
+                  </button>
+                  <button type="button" data-reason="Inventário" class="reason-btn px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg text-left hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                    Inventário
+                  </button>
+                  <button type="button" data-reason="Outros" class="reason-btn px-gutter-md py-gutter-sm rounded-md border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-body text-label-lg text-left hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change">
+                    Outros
+                  </button>
+                </div>
+              </div>
+
+              <!-- Conditional "Outros" Specification Input -->
+              <label id="otherReasonGroup" class="hidden flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Especifique o motivo</span>
+                <input id="otherReasonInput" type="text" placeholder="Ex.: Manutenção elétrica da sala, dedetização..." class="w-full rounded-md border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary-container focus:ring-2 focus:ring-light-secondary-container">
+              </label>
+
+              <!-- Submit -->
+              <div class="pt-gutter-sm flex flex-col gap-gutter-sm">
+                <button id="submitClosureBtn" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-12 rounded-full bg-light-primary-container text-light-on-primary-container font-body hover:bg-light-primary transition-colors duration-state-change cursor-pointer">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">event_busy</span>
+                  <span data-design-text-token="label-lg" class="font-body text-label-lg">Registrar fechamento da agenda</span>
+                </button>
+
+                <div id="closureFeedback" class="hidden rounded-md bg-success-container text-on-success-container p-gutter-md flex items-center gap-gutter-sm" role="status">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+                  <span id="closureFeedbackText" data-design-text-token="body-sm" class="font-body text-body-sm">Fechamento registrado na agenda!</span>
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <!-- Right: Scheduled Closures List -->
+          <section aria-label="Fechamentos programados" class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-surface-container-high">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Fechamentos Programados</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Períodos bloqueados não exibem vagas livres no calendário nem na grade diária.</p>
+              </div>
+              <span id="closuresCountBadge" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums">
+                <span data-design-text-token="label-sm" class="font-body text-label-sm">4 ativos</span>
+              </span>
+            </header>
+
+            <div id="closuresList" class="flex flex-col gap-gutter-sm">
+              <!-- Item 1 -->
+              <article class="closure-item rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tabular-nums">24/12/2026 até 25/12/2026</span>
+                    <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-body text-label-sm">Feriado</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Dia inteiro • Todos os serviços • Recesso de Natal</span>
+                </div>
+                <button type="button" class="remove-closure-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-error cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">Reabrir</span>
+                </button>
+              </article>
+
+              <!-- Item 2 -->
+              <article class="closure-item rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tabular-nums">30/12/2026</span>
+                    <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-body text-label-sm">Inventário</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Turno Tarde (13:00 – 17:00) • Exames Laboratoriais — Sala 01</span>
+                </div>
+                <button type="button" class="remove-closure-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-error cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">Reabrir</span>
+                </button>
+              </article>
+
+              <!-- Item 3 -->
+              <article class="closure-item rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tabular-nums">01/01/2027</span>
+                    <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-body text-label-sm">Feriado</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Dia inteiro • Todos os serviços • Confraternização Universal</span>
+                </div>
+                <button type="button" class="remove-closure-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-error cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">Reabrir</span>
+                </button>
+              </article>
+
+              <!-- Item 4 -->
+              <article class="closure-item rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex flex-wrap items-center gap-gutter-sm">
+                    <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tabular-nums">02/01/2027</span>
+                    <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm">Ponto facultativo</span>
+                  </div>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Dia inteiro • Todos os serviços</span>
+                </div>
+                <button type="button" class="remove-closure-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-error cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+                  <span data-design-text-token="label-sm" class="font-body text-label-sm">Reabrir</span>
+                </button>
+              </article>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let selectedScope = 'Dia inteiro';
+    let selectedReason = 'Feriado';
+
+    const startDateInput = document.getElementById('closureStartDate');
+    const endDateInput = document.getElementById('closureEndDate');
+    const periodHint = document.getElementById('periodDurationHint');
+
+    function updatePeriodHint() {
+      const s = new Date(startDateInput.value + 'T00:00:00');
+      const e = new Date(endDateInput.value + 'T00:00:00');
+      if (!isNaN(s) && !isNaN(e) && e >= s) {
+        const days = Math.round((e - s) / 86400000) + 1;
+        periodHint.textContent = days === 1 ? 'Período selecionado: 1 dia' : `Período selecionado: ${days} dias consecutivos`;
+      } else {
+        periodHint.textContent = 'Verifique o intervalo de datas';
+      }
+    }
+    startDateInput.addEventListener('change', updatePeriodHint);
+    endDateInput.addEventListener('change', updatePeriodHint);
+
+    const shiftGroup = document.getElementById('shiftOptionsGroup');
+    document.querySelectorAll('.scope-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.scope-btn').forEach((b) => {
+          b.classList.remove('border-2', 'border-light-primary-container', 'bg-light-secondary-container', 'text-light-on-secondary-container');
+          b.classList.add('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+        });
+        btn.classList.remove('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+        btn.classList.add('border-2', 'border-light-primary-container', 'bg-light-secondary-container', 'text-light-on-secondary-container');
+        selectedScope = btn.dataset.scope;
+        shiftGroup.classList.toggle('hidden', selectedScope === 'Dia inteiro');
+      });
+    });
+
+    const otherReasonGroup = document.getElementById('otherReasonGroup');
+    document.querySelectorAll('.reason-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.reason-btn').forEach((b) => {
+          b.classList.remove('border-2', 'border-light-primary-container', 'bg-light-secondary-container', 'text-light-on-secondary-container');
+          b.classList.add('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+        });
+        btn.classList.remove('border', 'border-light-outline-variant', 'bg-light-surface-container-lowest', 'text-light-on-surface');
+        btn.classList.add('border-2', 'border-light-primary-container', 'bg-light-secondary-container', 'text-light-on-secondary-container');
+        selectedReason = btn.dataset.reason;
+        otherReasonGroup.classList.toggle('hidden', selectedReason !== 'Outros');
+      });
+    });
+
+    function updateClosuresCount() {
+      const count = document.querySelectorAll('#closuresList .closure-item').length;
+      document.querySelector('#closuresCountBadge span').textContent = `${count} ativos`;
+    }
+
+    function bindRemove(btn) {
+      btn.addEventListener('click', () => {
+        btn.closest('.closure-item').remove();
+        updateClosuresCount();
+      });
+    }
+    document.querySelectorAll('.remove-closure-btn').forEach(bindRemove);
+
+    function formatBrDate(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    document.getElementById('submitClosureBtn').addEventListener('click', () => {
+      const sBr = formatBrDate(startDateInput.value);
+      const eBr = formatBrDate(endDateInput.value);
+      const periodText = sBr === eBr ? sBr : `${sBr} até ${eBr}`;
+      const serviceText = document.getElementById('closureService').value;
+      const scopeText = selectedScope === 'Dia inteiro' ? 'Dia inteiro' : `Turno ${document.getElementById('closureShift').value}`;
+      const reasonText = selectedReason === 'Outros'
+        ? (document.getElementById('otherReasonInput').value.trim() || 'Outros')
+        : selectedReason;
+
+      const item = document.createElement('article');
+      item.className = 'closure-item rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md';
+      item.innerHTML = `
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="font-headline text-title-md text-light-on-surface tabular-nums">${periodText}</span>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-body text-label-sm">${reasonText}</span>
+          </div>
+          <span class="font-body text-body-sm text-light-on-surface-variant">${scopeText} • ${serviceText}</span>
+        </div>
+        <button type="button" class="remove-closure-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:text-light-error cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+          <span class="font-body text-label-sm">Reabrir</span>
+        </button>
+      `;
+      document.getElementById('closuresList').prepend(item);
+      bindRemove(item.querySelector('.remove-closure-btn'));
+      updateClosuresCount();
+      document.getElementById('closureFeedback').classList.remove('hidden');
+    });
+  </script>
+
+
+</body></html>

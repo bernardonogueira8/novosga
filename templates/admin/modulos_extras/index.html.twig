@@ -1,0 +1,113 @@
+{% extends "admin.html.twig" %}
+
+{% block adminContent %}
+    <div>
+        <h1>{{ 'admin.extra_modules.title'|trans }}</h1>
+        <p>{{ 'admin.extra_modules.subtitle'|trans }}</p>
+    </div>
+
+    {% include 'flashMessages.html.twig' %}
+
+    {{ form_start(form) }}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>
+                    <i class="fa fa-calendar-check-o me-1"></i>
+                    {{ 'admin.extra_modules.detailed_scheduling.title'|trans }}
+                </span>
+                <span class="badge bg-info text-dark">cimeb.scheduling</span>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    {{ 'admin.extra_modules.detailed_scheduling.description'|trans }}
+                </p>
+
+                <div class="mb-3">
+                    {{ form_row(form.detailedSchedulingScope) }}
+                </div>
+
+                <div id="detailed-scheduling-units-wrapper" class="mb-3 p-3 border rounded bg-body-tertiary">
+                    {{ form_row(form.detailedSchedulingUnits) }}
+                </div>
+
+                <hr>
+
+                <div class="mb-2">
+                    {{ form_row(form.allowSpontaneousDemand) }}
+                    <small class="form-text text-muted">
+                        {{ 'admin.extra_modules.detailed_scheduling.allow_spontaneous_help'|trans }}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                <i class="fa fa-id-card-o me-1"></i>
+                {{ 'admin.extra_modules.cpf_lookup.title'|trans }}
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    {{ 'admin.extra_modules.cpf_lookup.description'|trans }}
+                </p>
+
+                {{ form_row(form.cpfLookupEnabled) }}
+
+                <div class="row">
+                    <div class="col-md-8">
+                        {{ form_row(form.cpfLookupUrl) }}
+                    </div>
+                    <div class="col-md-4">
+                        {{ form_row(form.cpfLookupTimeoutSeconds) }}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4">
+                        {{ form_row(form.cpfLookupAuthHeader) }}
+                    </div>
+                    <div class="col-md-8">
+                        {{ form_row(form.cpfLookupAuthTokenInput) }}
+                        {% if hasCpfToken %}
+                            <small class="form-text text-success d-block mb-2">
+                                <i class="fa fa-lock"></i>
+                                {{ 'admin.extra_modules.cpf_lookup.token_configured'|trans }}
+                            </small>
+                            {{ form_row(form.clearCpfLookupAuthToken) }}
+                        {% else %}
+                            <div class="d-none">
+                                {{ form_row(form.clearCpfLookupAuthToken) }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i>
+            {{ 'button.save'|trans }}
+        </button>
+    {{ form_end(form) }}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        (function () {
+            const wrapper = document.getElementById('detailed-scheduling-units-wrapper');
+            const radios = document.querySelectorAll('input[name$="[detailedSchedulingScope]"]');
+
+            function syncUnitsVisibility() {
+                const selected = document.querySelector('input[name$="[detailedSchedulingScope]"]:checked');
+                if (!wrapper) {
+                    return;
+                }
+                wrapper.style.display = (selected && selected.value === 'specific_units') ? 'block' : 'none';
+            }
+
+            radios.forEach((radio) => radio.addEventListener('change', syncUnitsVisibility));
+            syncUnitsVisibility();
+        })();
+    </script>
+{% endblock %}

@@ -16,8 +16,11 @@ namespace App\Controller\Admin;
 use App\Form\Settings\AppearanceSettingsFormType;
 use App\Form\Settings\BehaviorSettingsFormType;
 use App\Form\Settings\QueueSettingsFormType;
+use App\Repository\UnidadeRepository;
 use App\Service\ApplicationSettingsService;
 use App\Service\AtendimentoService;
+use App\Service\TicketAutoResetService;
+use App\Service\TicketAutoResetSettingsService;
 use Novosga\Http\Envelope;
 use App\Entity\Usuario;
 use Novosga\Service\FileUploaderServiceInterface;
@@ -92,13 +95,79 @@ class AdminController extends AbstractController
         ]);
     }
 
-    #[Route('/dados', name: 'dados')]
+    #[Route('/dados', name: 'dados', methods: ['GET'])]
     public function dados(
-        Request $request,
+        TicketAutoResetSettingsService $autoResetSettings,
+        UnidadeRepository $unidadeRepository,
+        ClockInterface $clock,
     ): Response {
+        $settings = $autoResetSettings->load();
+        $nowUtc = $clock->now();
+        $unidades = $unidadeRepository->findBy(['ativo' => true], ['nome' => 'ASC']);
+        $unitStatuses = [];
+
+        foreach ($unidades as $unidade) {
+            $lastRun = $autoResetSettings->getLastRun($unidade);
+            $nextRun = $autoResetSettings->nextScheduledRun($unidade, $settings, $nowUtc, $lastRun);
+            $unitStatuses[] = [
+                'unidade' => $unidade,
+                'timezone' => $unidade->getDateTimeZone()->getName(),
+                'lastRun' => $lastRun,
+                'nextRun' => $nextRun,
+            ];
+        }
+
         return $this->render('admin/dados/index.html.twig', [
             'tab' => 'dados',
+            'autoReset' => $settings,
+            'unitStatuses' => $unitStatuses,
         ]);
+    }
+
+    #[Route('/dados/auto-reset', name: 'dados_auto_reset_save', methods: ['POST'])]
+    public function saveAutoReset(
+        Request $request,
+        TicketAutoResetSettingsService $autoResetSettings,
+    ): Response {
+        if (!$this->isCsrfTokenValid('admin_auto_reset', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Token de segurança inválido.');
+
+            return $this->redirectToRoute('admin_dados');
+        }
+
+        $settings = $autoResetSettings->load();
+        $settings->enabled = $request->request->getBoolean('enabled');
+        $settings->time = (string) $request->request->get('time', '00:00');
+        $settings->pendingMaxAgeHours = (int) $request->request->get('pendingMaxAgeHours', '8');
+        $autoResetSettings->save($settings);
+
+        $this->addFlash('success', 'Configuração de reinício automático salva com sucesso.');
+
+        return $this->redirectToRoute('admin_dados');
+    }
+
+    #[Route('/dados/auto-reset/run', name: 'dados_auto_reset_run', methods: ['POST'])]
+    public function runAutoResetNow(
+        Request $request,
+        TicketAutoResetService $autoResetService,
+    ): Response {
+        if (!$this->isCsrfTokenValid('admin_auto_reset', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Token de segurança inválido.');
+
+            return $this->redirectToRoute('admin_dados');
+        }
+
+        $results = $autoResetService->runDueUnits(true);
+        $ok = count(array_filter($results, static fn (array $r): bool => $r['status'] === 'ok'));
+        $err = count($results) - $ok;
+
+        if ($err > 0) {
+            $this->addFlash('error', sprintf('Reinício executado: %d unidade(s) OK, %d com erro.', $ok, $err));
+        } else {
+            $this->addFlash('success', sprintf('Reinício com preservação executado em %d unidade(s).', $ok));
+        }
+
+        return $this->redirectToRoute('admin_dados');
     }
 
     #[Route("/remove-settings-file", name: "remove_settings_file", methods: ['DELETE'])]

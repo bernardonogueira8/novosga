@@ -1,0 +1,221 @@
+{% extends 'cimeb_scheduling/base.html.twig' %}
+
+{% block page_title %}WhatsApp (OpenWA){% endblock %}
+{% block header_title %}Agente de Autoatendimento — WhatsApp (OpenWA){% endblock %}
+{% block header_badge %}
+    {% if settings.enabled %}
+        <span class="cimeb-badge cimeb-badge-success">{{ settings.dryRun ? 'Ativo (Simulação)' : 'Ativo (OpenWA)' }}</span>
+    {% else %}
+        <span class="cimeb-badge cimeb-badge-neutral">Desativado</span>
+    {% endif %}
+{% endblock %}
+
+{% block stylesheets %}
+<style>
+.cimeb-chat-box { display:flex; flex-direction:column; gap:10px; background:#EFEAE2; border-radius:12px; padding:14px; min-height:240px; max-height:360px; overflow-y:auto; }
+.cimeb-chat-msg { max-width:85%; padding:10px 12px; border-radius:10px; font-size:13px; line-height:1.45; white-space:pre-line; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+.cimeb-chat-msg.is-user { align-self:flex-end; background:#D9FDD3; color:#111B21; }
+.cimeb-chat-msg.is-bot { align-self:flex-start; background:#FFFFFF; color:#111B21; }
+.cimeb-log-table { width:100%; border-collapse:collapse; font-size:13px; }
+.cimeb-log-table th, .cimeb-log-table td { padding:10px 12px; border-bottom:1px solid var(--cimeb-outline-variant); text-align:left; vertical-align:top; }
+.cimeb-log-table th { font-weight:700; color:var(--cimeb-on-surface-variant); background:var(--cimeb-surface-low); }
+</style>
+{% endblock %}
+
+{% block content %}
+{% for label, messages in app.flashes %}
+    {% for message in messages %}
+        <div class="cimeb-alert is-visible is-{{ label == 'error' ? 'error' : 'success' }}" role="status">{{ message }}</div>
+    {% endfor %}
+{% endfor %}
+
+<div class="cimeb-grid-12">
+    <section class="cimeb-card cimeb-col-7">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">Configuração OpenWA &amp; Régua D-3 / D-2 / D-1</h2>
+                <p class="cimeb-muted">Endpoint Webhook para o OpenWA: <code class="cimeb-mono">{{ url('cimeb_whatsapp_webhook_openwa') }}</code></p>
+            </div>
+        </header>
+
+        <form method="post" action="{{ path('cimeb_scheduling_whatsapp_index') }}" style="display:flex;flex-direction:column;gap:14px;">
+            <input type="hidden" name="_token" value="{{ csrf_token('cimeb_whatsapp_settings') }}">
+
+            <div class="cimeb-row-2">
+                <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
+                    <input type="checkbox" name="enabled" value="1" {% if settings.enabled %}checked{% endif %}>
+                    Ativar disparos automáticos (D-3, D-2, D-1)
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
+                    <input type="checkbox" name="dryRun" value="1" {% if settings.dryRun %}checked{% endif %}>
+                    Modo Simulação (Dry-Run, sem chamar OpenWA)
+                </label>
+            </div>
+
+            <div class="cimeb-field">
+                <label class="cimeb-label" for="wa-url">URL da instância OpenWA (Easy API)</label>
+                <input id="wa-url" name="openwaUrl" type="url" class="cimeb-input" value="{{ settings.openwaUrl }}" placeholder="http://openwa:8002">
+            </div>
+
+            <div class="cimeb-row-2">
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="wa-key">API Key OpenWA (opcional)</label>
+                    <input id="wa-key" name="openwaApiKey" type="password" class="cimeb-input" value="{{ settings.openwaApiKey }}" autocomplete="new-password">
+                </div>
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="wa-secret">Segredo do Webhook (header X-Webhook-Secret)</label>
+                    <input id="wa-secret" name="webhookSecret" type="text" class="cimeb-input cimeb-mono" value="{{ settings.webhookSecret }}" placeholder="Opcional em dev">
+                </div>
+            </div>
+
+            <div class="cimeb-row-2">
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="wa-start">Início da janela comercial</label>
+                    <input id="wa-start" name="sendWindowStart" type="time" class="cimeb-input" value="{{ settings.sendWindowStart }}">
+                </div>
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="wa-end">Fim da janela comercial</label>
+                    <input id="wa-end" name="sendWindowEnd" type="time" class="cimeb-input" value="{{ settings.sendWindowEnd }}">
+                </div>
+            </div>
+
+            <div class="cimeb-row-2">
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="wa-min-hours">Antecedência mínima p/ reagendar (horas)</label>
+                    <input id="wa-min-hours" name="minHoursBeforeReschedule" type="number" min="0" max="168" class="cimeb-input" value="{{ settings.minHoursBeforeReschedule }}">
+                </div>
+                <div class="cimeb-field">
+                    <label class="cimeb-label" for="wa-max-resch">Máx. reagendamentos via WhatsApp</label>
+                    <input id="wa-max-resch" name="maxReschedules" type="number" min="0" max="10" class="cimeb-input" value="{{ settings.maxReschedules }}">
+                </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" name="allowCancel" value="1" {% if settings.allowCancel %}checked{% endif %}>
+                Permitir cancelamento pelo paciente (opção 3)
+            </label>
+
+            <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:6px;">
+                <button type="submit" class="cimeb-btn cimeb-btn-primary">
+                    <span class="material-symbols-outlined" style="font-size:18px;">save</span>
+                    Salvar configurações
+                </button>
+            </div>
+        </form>
+
+        <form method="post" action="{{ path('cimeb_scheduling_whatsapp_dispatch') }}" style="margin-top:10px;padding-top:12px;border-top:1px solid var(--cimeb-outline-variant);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <input type="hidden" name="_token" value="{{ csrf_token('cimeb_whatsapp_settings') }}">
+            <span class="cimeb-muted">Scheduler automático a cada 15 min (<code>cimeb:agendamento:enviar-lembretes</code>)</span>
+            <button type="submit" class="cimeb-btn cimeb-btn-secondary" style="min-height:36px;">
+                <span class="material-symbols-outlined" style="font-size:18px;">send</span>
+                Disparar régua D-3/D-2/D-1 agora
+            </button>
+        </form>
+    </section>
+
+    <aside class="cimeb-card cimeb-col-5">
+        <header class="cimeb-card-header">
+            <div>
+                <h2 class="cimeb-card-title">Simulador do Bot WhatsApp</h2>
+                <p class="cimeb-muted">Teste confirmação (<code>1</code>), reagendamento (<code>2</code>) e cancelamento (<code>3</code>) usando o telefone de um paciente agendado.</p>
+            </div>
+        </header>
+
+        <div class="cimeb-field">
+            <label class="cimeb-label" for="sim-phone">Telefone do paciente</label>
+            <input id="sim-phone" type="tel" class="cimeb-input cimeb-mono" placeholder="(71) 99999-8888">
+        </div>
+
+        <div id="sim-chat" class="cimeb-chat-box">
+            <div class="cimeb-chat-msg is-bot">Digite o telefone de um paciente com agendamento futuro e envie "oi", "1", "2" ou "3" para testar o fluxo completo.</div>
+        </div>
+
+        <form id="sim-form" style="display:flex;gap:8px;">
+            <input id="sim-text" type="text" class="cimeb-input" placeholder="Ex.: oi, 1, 2, 3..." required>
+            <button type="submit" class="cimeb-btn cimeb-btn-primary" style="min-height:40px;padding:0 16px;">Enviar</button>
+        </form>
+    </aside>
+</div>
+
+<section class="cimeb-card" style="margin-top:16px;">
+    <header class="cimeb-card-header">
+        <h2 class="cimeb-card-title">Log Recente de Mensagens WhatsApp ({{ logs|length }})</h2>
+    </header>
+    {% if logs is empty %}
+        <p class="cimeb-muted">Nenhuma notificação registrada ainda.</p>
+    {% else %}
+        <div style="overflow-x:auto;">
+            <table class="cimeb-log-table">
+                <thead>
+                    <tr>
+                        <th>Data/Hora</th>
+                        <th>Tipo</th>
+                        <th>Paciente / Telefone</th>
+                        <th>Status</th>
+                        <th>Resumo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for n in logs %}
+                        <tr>
+                            <td class="cimeb-tabular">{{ n.createdAt ? n.createdAt|date('d/m/Y H:i') : '-' }}</td>
+                            <td><span class="cimeb-badge">{{ n.tipo }}</span></td>
+                            <td>
+                                <strong>{{ n.agendamento and n.agendamento.cliente ? n.agendamento.cliente.nome : '-' }}</strong><br>
+                                <span class="cimeb-mono cimeb-muted">{{ n.telefone }}</span>
+                            </td>
+                            <td>
+                                {% if n.status == 'ENVIADO' or n.status == 'RESPONDIDO' %}
+                                    <span class="cimeb-badge cimeb-badge-success">{{ n.status }}</span>
+                                {% elseif n.status == 'FALHA' %}
+                                    <span class="cimeb-badge cimeb-badge-error" title="{{ n.erro }}">{{ n.status }}</span>
+                                {% else %}
+                                    <span class="cimeb-badge cimeb-badge-warning">{{ n.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td style="max-width:360px;">{{ n.mensagem|slice(0, 140) }}{% if n.mensagem|length > 140 %}…{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    const simUrl = '{{ path('cimeb_scheduling_whatsapp_simulate') }}';
+    const chatBox = document.getElementById('sim-chat');
+    const phoneInput = document.getElementById('sim-phone');
+    const textInput = document.getElementById('sim-text');
+
+    function appendMsg(role, text) {
+        const div = document.createElement('div');
+        div.className = 'cimeb-chat-msg is-' + role;
+        div.textContent = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    document.getElementById('sim-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const phone = phoneInput.value.trim();
+        const text = textInput.value.trim();
+        if (!phone || !text) return;
+
+        appendMsg('user', text);
+        textInput.value = '';
+
+        const res = await fetch(simUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ phone, text }),
+        });
+        const data = await res.json();
+        appendMsg('bot', data.reply || data.error || 'Sem resposta.');
+    });
+})();
+</script>
+{% endblock %}

@@ -1,73 +1,264 @@
 {%- extends 'skeleton.html.twig' -%}
 
-{% block title %}Painel{% endblock %}
+{% block title %}{{ painel.nome }} — Painel{% endblock %}
 
 {% block stylesheets %}
-<link rel="stylesheet" href="{{ asset('css/painel.css') }}&t={{ 'now'|date('U') }}">
-<style>
-:root {
-    {% if settings.corFundoDestaque %}--bg-featured: {{ settings.corFundoDestaque }};{% endif %}
-    {% if settings.corFundoRodape %}--bg-footer: {{ settings.corFundoRodape }};{% endif %}
-    {% if settings.corFundoHistorico %}--bg-history: {{ settings.corFundoHistorico }};{% endif %}
-    {% if settings.corFundoRelogio %}--bg-clock: {{ settings.corFundoRelogio }};{% endif %}
-}
-</style>
+<link rel="stylesheet" href="{{ asset('css/painel.css') }}?v={{ 'now'|date('U') }}">
 {% endblock %}
 
 {% block body_content %}
 <div id="app"
-    data-mercure-url="{{ mercureUrl }}",
-    data-base-url="{{ path('painel_show', { publicId: painel.publicId}) }}"
+    v-cloak
+    data-mercure-url="{{ mercureUrl }}"
+    data-base-url="{{ path('painel_show', { publicId: painel.publicId }) }}"
     data-public-id="{{ painel.publicId }}"
-    data-unidade-id="{{ painel.unidade.id }}">
-    <div id="painel">
-        <div id="featured" :class="{ flash: isFlash }">
-            <div id="featured-inner" :class="{ 'ticket-enter': ticketEnter }" v-show="featured">
-                <div id="featured-label">Senha chamada</div>
-                <div id="featured-title"
-                     :class="{ priority: featuredIsPriority }"
-                     :style="{ '--featured-color': featured?.corPrioridade || '#000' }"
-                     v-text="featuredTitle"></div>
-                <div id="featured-subtitle" v-text="featuredSubtitle"></div>
-                <div id="featured-description" v-text="featuredDescription"></div>
-            </div>
-            <div id="featured-empty" v-show="!featured">Aguardando chamada&hellip;</div>
+    data-unidade-id="{{ painel.unidade.id }}"
+    data-default-logo="{{ asset('images/novosga-login.png') }}"
+    data-sound-base="{{ asset('sound/alert') }}"
+    data-demo="{{ demoMode ? '1' : '0' }}">
 
-            <footer id="featured-footer">
-                {% if settings.logo %}
-                    <img id="novosga-logo" src="{{ settings.logo }}" alt="Logo">
-                {% else %}
-                    <img id="novosga-logo" src="{{ asset('images/novosga-login.png') }}" alt="NovoSGA">
-                {% endif %}
-                <svg id="mangati-logo" viewBox="0 0 96.279118 32.583638" version="1.1" id="svg1" xml:space="preserve" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg"><defs   id="defs1" /><g   id="layer1"   transform="translate(-56.860437,-53.288529)"><g  id="g45"  transform="translate(12.973059,-104.78435)"  style="fill:#666666"><text    xml:space="preserve"    style="font-weight:bold;font-size:22.9618px;font-family:'Noto Sans Adlam';-inkscape-font-specification:'Noto Sans Adlam Bold';fill:#666666;fill-opacity:1;stroke-width:0.871375"    x="40.115623"    y="87.743195"    id="text40"    transform="matrix(1.0471937,0,0,0.95493319,0,101.60001)"><tspan   id="tspan40"   style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'Open Sans';-inkscape-font-specification:'Open Sans Bold';fill:#666666;fill-opacity:1;stroke-width:0.871375"   x="40.115623"   y="87.743195">manga</tspan></text><text    xml:space="preserve"    style="font-weight:bold;font-size:22.9618px;font-family:'Noto Sans Adlam';-inkscape-font-specification:'Noto Sans Adlam Bold';fill:#666666;fill-opacity:1;stroke-width:0.871375"    x="118.51188"    y="87.78537"    id="text41"    transform="matrix(1.0471937,0,0,0.95493319,0,101.60001)"><tspan   id="tspan41"   style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'Open Sans';-inkscape-font-specification:'Open Sans Bold';fill:#666666;fill-opacity:1;stroke-width:0.871375"   x="118.51188"   y="87.78537">ti</tspan></text><g    id="g44"    transform="translate(8.4648372,146.09552)"    style="fill:#666666"><g   id="g43"   transform="translate(6.680461,-41.011141)"   style="fill:#666666;fill-opacity:1"><g     id="g42"     style="fill:#666666"><path    id="path41"    style="fill:#666666;fill-opacity:1;stroke-width:1.071"    d="m 89.284989,52.988497 c 0,0 -5.70713,2.667401 -6.067329,7.260022 -0.55157,4.862773 1.688785,6.236312 1.688785,6.236312 0.58533,0 3.590525,-0.472835 3.905705,-4.19871 1e-5,-4.547595 0.472839,-9.297624 0.472839,-9.297624 z m -1.755965,2.654618 c -0.132579,0.132977 -0.258072,0.265949 -0.379822,0.399459 -3.08509,3.54286 -2.074292,10.361641 -2.074292,10.361641 0,0 -0.214666,-0.06616 -0.315226,-0.168465 -0.396241,-3.647437 -0.523999,-6.998222 2.389518,-10.193176 0.120395,-0.138259 0.246646,-0.271779 0.379822,-0.399459 z" /><path    id="path42"    style="fill:#666666;fill-opacity:1;stroke-width:1.071"    d="m 94.699129,58.309619 c -1.228357,-0.0053 -2.464723,0.267294 -3.579109,1.00459 -3.106777,2.521437 -2.386418,6.573759 -2.386418,6.573759 0,0 1.560093,1.421079 3.90002,0.595829 2.369978,-0.864385 2.358586,-2.013729 4.902543,-4.332552 2.161228,-1.440821 4.457095,-1.305863 4.457095,-1.305863 0,0 -3.609061,-2.519933 -7.294131,-2.535763 z m 0.644922,1.515153 c 0.899696,-0.0078 1.941958,0.105863 3.162081,0.3545 -7.024003,-1.103129 -8.393231,3.206602 -9.47384,5.750554 L 88.828687,65.63527 c 1.396702,-3.465301 2.616681,-5.776776 6.515364,-5.810498 z" /></g></g></g></g></g></svg>
-            </footer>
-        </div>
-
-        <aside id="sidebar">
-            <div id="history">
-                <div id="history-heading">Histórico</div>
-                <div v-if="history.length === 0" id="history-empty">sem registros</div>
-                <div v-for="t in history"
-                     :key="t.id"
-                     class="history-item"
-                     :class="{ priority: (t.peso || 0) > 0 }"
-                     :style="{ '--history-item-color': t.corPrioridade || '#000' }">
-                    <div class="hi-ticket" v-text="t.senha"></div>
-                    <div class="hi-desk" v-text="t.local + ' ' + padNum(t.numeroLocal, 2)"></div>
-                    <div class="hi-service" v-text="t.servico ? t.servico.nome : ''"></div>
+    <div
+        class="novosga-default layout-content"
+        :class="{
+            'is-priority-active': isPriorityActive,
+            'has-media': mediaEnabled,
+            'is-sidebar-dark': isSidebarDark,
+            'is-sidebar-light': !isSidebarDark
+        }"
+        :style="{ backgroundColor: stageBgColor, color: stageFontColor }"
+    >
+        <!-- Main Stage: Current Ticket & Patient -->
+        <main class="stage-area">
+            <header class="stage-topbar">
+                <div
+                    class="priority-badge"
+                    :class="isPriorityActive ? 'is-priority' : 'is-normal'"
+                    :style="priorityBadgeStyle"
+                >
+                    <span class="badge-symbol" aria-hidden="true">
+                        <span v-if="isPriorityActive">&#9733;</span>
+                        <span v-else class="dot"></span>
+                    </span>
+                    <span class="badge-label" v-text="priorityLabel"></span>
                 </div>
-            </div>
-            <div id="clock-box">
-                <div id="clock-time" v-text="clockTime"></div>
-                <div id="clock-date" v-text="clockDate"></div>
-            </div>
+
+                <div class="topbar-right">
+                    <button
+                        v-if="audioBlocked"
+                        type="button"
+                        class="status-pill is-warning is-clickable"
+                        @click="unlockAudio"
+                    >
+                        <span aria-hidden="true">&#128263;</span>
+                        <span>Ativar áudio</span>
+                    </button>
+
+                    <div class="status-pill" :class="'is-' + connectionStatus" :title="connectionLabel">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        <span v-text="connectionLabel"></span>
+                    </div>
+                </div>
+            </header>
+
+            <section class="stage-body">
+                <div
+                    class="featured-message"
+                    :class="{
+                        'is-priority': isPriorityActive,
+                        'is-calling': isAnimating,
+                        'is-idle': !activeMessage
+                    }"
+                    aria-live="assertive"
+                    aria-atomic="true"
+                >
+                    <template v-if="activeMessage">
+                        <span class="ticket-label">Senha</span>
+
+                        <p
+                            v-if="showPatientName && activeMessage.nomeCliente"
+                            class="patient-name"
+                            v-text="activeMessage.nomeCliente"
+                        ></p>
+
+                        <div class="ticket-box" :style="{ borderColor: activeAccentColor }">
+                            <h1 class="ticket-code" :style="{ color: featuredFontColor }" v-text="activeMessage.senha"></h1>
+                        </div>
+
+                        <div class="destination-plate" :style="{ backgroundColor: activeAccentColor, color: '#FFFFFF' }">
+                            <h2 class="destination-text" v-text="formatDestination(activeMessage)"></h2>
+                        </div>
+
+                        <div v-if="formatCaller(activeMessage)" class="caller-pill">
+                            <span class="caller-dot" :style="{ backgroundColor: activeAccentColor }" aria-hidden="true"></span>
+                            <span v-text="formatCaller(activeMessage)"></span>
+                        </div>
+                    </template>
+
+                    <div v-else class="standby-state">
+                        <span class="standby-dot" :style="{ backgroundColor: activeAccentColor }"></span>
+                        <p class="standby-title">Aguardando chamada</p>
+                        <p class="standby-subtitle">Acompanhe sua senha e o local de atendimento nesta tela.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Right Column: Media Area (top 16:9) + Call History (bottom) -->
+        <aside class="history-area" :style="{ backgroundColor: sidebarBgColor, color: sidebarFontColor }">
+            <section v-if="mediaEnabled" class="media-slot" aria-label="Área de mídia e informativos">
+                <div class="media-box" :class="'mode-' + effectiveMediaType">
+                    <!-- IPTV / HLS (.m3u8) -->
+                    <div v-if="effectiveMediaType === 'iptv' && mediaUrl && !iptvError" class="media-iptv">
+                        <video ref="hlsVideo" class="media-video" autoplay :muted="effectiveMediaMuted" playsinline></video>
+
+                        <div v-if="iptvStatus === 'loading'" class="iptv-overlay">
+                            <span>Conectando à transmissão...</span>
+                        </div>
+
+                        <div v-if="iptvStatus === 'playing'" class="live-badge">
+                            <span class="live-dot" aria-hidden="true"></span>
+                            <span class="live-text">Ao vivo</span>
+                            <span v-if="config.mediaChannelName" class="live-channel" v-text="config.mediaChannelName"></span>
+                        </div>
+                    </div>
+
+                    <!-- Direct MP4 / WebM Video -->
+                    <video
+                        v-else-if="effectiveMediaType === 'video' && mediaUrl"
+                        ref="directVideo"
+                        class="media-video"
+                        :src="mediaUrl"
+                        autoplay
+                        :muted="effectiveMediaMuted"
+                        loop
+                        playsinline
+                    ></video>
+
+                    <!-- YouTube / iFrame -->
+                    <iframe
+                        v-else-if="(effectiveMediaType === 'youtube' || effectiveMediaType === 'iframe') && embedUrl"
+                        class="media-iframe"
+                        :src="embedUrl"
+                        frameborder="0"
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowfullscreen
+                        title="Mídia institucional"
+                    ></iframe>
+
+                    <!-- Image Slideshow -->
+                    <div v-else-if="effectiveMediaType === 'slides' && slideImages.length > 0" class="media-slideshow">
+                        <transition name="media-fade" mode="out-in">
+                            <img
+                                :key="currentSlideIndex"
+                                :src="slideImages[currentSlideIndex]"
+                                alt="Informativo institucional"
+                                class="media-slide-img"
+                            >
+                        </transition>
+                        <div v-if="slideImages.length > 1" class="slide-indicators" aria-hidden="true">
+                            <span
+                                v-for="(item, idx) in slideImages"
+                                :key="idx"
+                                class="indicator"
+                                :class="{ 'is-active': idx === currentSlideIndex }"
+                            ></span>
+                        </div>
+                    </div>
+
+                    <!-- Offline Default Institutional Notices (also IPTV fallback) -->
+                    <div v-else class="media-notices">
+                        <transition name="media-fade" mode="out-in">
+                            <div :key="currentNoticeIndex" class="notice-card">
+                                <div class="notice-badge" :style="{ backgroundColor: 'rgba(3, 105, 161, 0.1)', color: activeAccentColor }">
+                                    <span v-text="currentNotice.tag"></span>
+                                </div>
+                                <h3 class="notice-title" v-text="currentNotice.title"></h3>
+                                <p class="notice-body" v-text="currentNotice.body"></p>
+                            </div>
+                        </transition>
+                        <div class="slide-indicators is-light-surface" aria-hidden="true">
+                            <span
+                                v-for="(item, idx) in defaultNotices"
+                                :key="idx"
+                                class="indicator"
+                                :class="{ 'is-active': idx === currentNoticeIndex }"
+                                :style="idx === currentNoticeIndex ? { backgroundColor: activeAccentColor } : {}"
+                            ></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="history-section">
+                <header class="history-header">
+                    <h2 class="history-title" :style="{ color: sidebarFontColor }">Últimas chamadas</h2>
+                </header>
+
+                <div class="history-body">
+                    <div class="history">
+                        <div v-if="visibleHistory.length === 0" class="empty">
+                            <p :style="{ color: historyFontColorNormal }">Nenhuma chamada anterior</p>
+                        </div>
+
+                        <transition-group v-else name="history-item" tag="div" class="history-list">
+                            <article
+                                v-for="item in visibleHistory"
+                                :key="item.id"
+                                class="history-entry"
+                                :class="{ 'is-priority': isRecordPriority(item) }"
+                            >
+                                <span class="history-code" :style="{ color: isRecordPriority(item) ? historyFontColorPriority : historyFontColorNormal }">
+                                    <span v-if="isRecordPriority(item)" class="priority-icon" aria-hidden="true">&#9733;</span>
+                                    <span v-text="item.senha"></span>
+                                </span>
+
+                                <span
+                                    v-if="showPatientName && item.nomeCliente"
+                                    class="history-patient"
+                                    :style="{ color: historyFontColorNormal }"
+                                    :title="item.nomeCliente"
+                                    v-text="item.nomeCliente"
+                                ></span>
+                                <span
+                                    v-else-if="item.servico && item.servico.nome"
+                                    class="history-description"
+                                    :style="{ color: historyFontColorNormal }"
+                                    v-text="item.servico.nome"
+                                ></span>
+                                <span v-else class="history-spacer"></span>
+
+                                <span class="history-local" :style="{ color: historyFontColorNormal }" v-text="formatLocal(item)"></span>
+                            </article>
+                        </transition-group>
+                    </div>
+                </div>
+            </section>
         </aside>
 
+        <!-- Bottom-Left: Logo & Unit/Footer Text -->
+        <footer class="brand-footer" :style="{ backgroundColor: footerBgColor, color: footerFontColor }">
+            <img :src="logoUrl" alt="Logo" class="brand-logo">
+            <h1 v-if="footerText" class="brand-text" :style="{ color: footerFontColor }" v-text="footerText"></h1>
+        </footer>
+
+        <!-- Bottom-Right: Clock & Short Date -->
+        <section class="clock-footer" :style="{ backgroundColor: clockBgColor, color: clockFontColor }">
+            <div class="clock" :style="{ color: clockFontColor }">
+                <div class="time">
+                    <span v-text="clockTime"></span>
+                </div>
+                <div class="date">
+                    <span v-text="clockDate"></span>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
 {% endblock %}
 
 {% block javascripts %}
+<script id="painel-config-json" type="application/json">{{ panelConfig|json_encode|raw }}</script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
 <script src="{{ asset('js/vue.min.js') }}"></script>
-<script src="{{ asset('js/painel.js') }}"></script>
+<script src="{{ asset('js/painel.js') }}?v={{ 'now'|date('U') }}"></script>
 {% endblock %}

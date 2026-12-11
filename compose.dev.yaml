@@ -1,0 +1,158 @@
+# Ambiente de desenvolvimento completo do NovoSGA (Docker / Dockge)
+# Uso via CLI:    docker compose -f compose.dev.yaml up -d
+# Uso via Dockge: aponte a stack para a pasta do repositório usando este arquivo
+#                 (ou renomeie/referencie compose.dev.yaml).
+
+x-app-env: &app-env
+  TZ: ${TZ:-America/Sao_Paulo}
+  APP_ENV: dev
+  APP_DEBUG: "1"
+  APP_SECRET: ${APP_SECRET:-1d327bfe5e0beffbcf06276be70739c4}
+  APP_LANGUAGE: ${APP_LANGUAGE:-pt_BR}
+  APP_BUILD_NUMBER: dev
+  DEFAULT_URI: ${DEFAULT_URI:-http://localhost:8000}
+  COMPOSER_CACHE_DIR: /tmp/composer-cache
+  DATABASE_URL: postgresql://${POSTGRES_USER:-novosga}:${POSTGRES_PASSWORD:-novosga}@database:5432/${POSTGRES_DB:-novosga}?serverVersion=16&charset=utf8
+  MESSENGER_TRANSPORT_DSN: doctrine://default?auto_setup=0
+  MAILER_DSN: smtp://mailer:1025
+  MERCURE_PUBLIC_URL: /.well-known/mercure
+  MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+  MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET:-!ChangeThisMercureHubJWTSecretKey!}
+  OAUTH_PRIVATE_KEY: "%kernel.project_dir%/config/jwt/private.pem"
+  OAUTH_PUBLIC_KEY: "%kernel.project_dir%/config/jwt/public.pem"
+  OAUTH_PASSPHRASE: ${OAUTH_PASSPHRASE:-!ChangeThisPassphrase!}
+  OAUTH_ENCRYPTION_KEY: ${OAUTH_ENCRYPTION_KEY:-!ChangeThisEncryptionKey!}
+
+services:
+  jwt-init:
+    image: alpine/openssl
+    restart: "no"
+    volumes:
+      - jwt_keys:/jwt
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -f /jwt/private.pem ] || [ ! -f /jwt/public.pem ]; then
+          openssl genrsa -out /jwt/private.pem 2048
+          openssl rsa -in /jwt/private.pem -pubout -out /jwt/public.pem
+          chmod 600 /jwt/private.pem
+          chmod 644 /jwt/public.pem
+          echo "Chaves JWT geradas em config/jwt/"
+        else
+          echo "Chaves JWT já existem em config/jwt/"
+        fi
+
+  database:
+    image: postgres:${POSTGRES_VERSION:-16}-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-novosga}
+      POSTGRES_USER: ${POSTGRES_USER:-novosga}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-novosga}
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-novosga} -d ${POSTGRES_DB:-novosga}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    volumes:
+      - database_data:/var/lib/postgresql/data:rw
+
+  mailer:
+    image: axllent/mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+  app:
+    image: mangati/frankenphp:1.13-php8.5-alpine
+    restart: unless-stopped
+    working_dir: /app
+    depends_on:
+      database:
+        condition: service_healthy
+      jwt-init:
+        condition: service_completed_successfully
+    ports:
+      - "${APP_PORT:-8000}:8080"
+    environment:
+      <<: *app-env
+      MERCURE_URL: http://127.0.0.1:8080/.well-known/mercure
+      # Seed inicial idempotente executado pelo novosga:install no primeiro boot
+      NOVOSGA_ADMIN_USERNAME: ${NOVOSGA_ADMIN_USERNAME:-admin}
+      NOVOSGA_ADMIN_PASSWORD: ${NOVOSGA_ADMIN_PASSWORD:-admin123}
+      NOVOSGA_ADMIN_FIRSTNAME: ${NOVOSGA_ADMIN_FIRSTNAME:-Administrator}
+      NOVOSGA_ADMIN_LASTNAME: ${NOVOSGA_ADMIN_LASTNAME:-Global}
+      NOVOSGA_UNITY_NAME: ${NOVOSGA_UNITY_NAME:-Unidade Padrão}
+      NOVOSGA_UNITY_DESCRIPTION: ${NOVOSGA_UNITY_DESCRIPTION:-UNI1}
+      NOVOSGA_UNITY_TIMEZONE: ${NOVOSGA_UNITY_TIMEZONE:-America/Sao_Paulo}
+      NOVOSGA_NOPRIORITY_NAME: ${NOVOSGA_NOPRIORITY_NAME:-Normal}
+      NOVOSGA_NOPRIORITY_DESCRIPTION: ${NOVOSGA_NOPRIORITY_DESCRIPTION:-Sem prioridade}
+      NOVOSGA_PRIORITY_NAME: ${NOVOSGA_PRIORITY_NAME:-Prioridade}
+      NOVOSGA_PRIORITY_DESCRIPTION: ${NOVOSGA_PRIORITY_DESCRIPTION:-Atendimento prioritário}
+      NOVOSGA_PLACE_NAME: ${NOVOSGA_PLACE_NAME:-Guichê}
+    volumes:
+      - ${APP_PATH:-/mnt/c/Dev/NovoSGA/novosga}:/app
+      - ${APP_PATH:-/mnt/c/Dev/NovoSGA/novosga}/etc/Caddyfile:/etc/frankenphp/Caddyfile:ro
+      - jwt_keys:/app/config/jwt
+      - app_vendor:/app/vendor
+      - app_var:/app/var
+      - app_bundles:/app/public/bundles
+      - composer_cache:/tmp/composer-cache
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -f vendor/autoload.php ]; then
+          composer install --no-interaction
+        fi
+        php bin/console novosga:install --no-interaction
+        php bin/console cache:warmup --no-interaction
+        exec frankenphp run --config /etc/frankenphp/Caddyfile
+    healthcheck:
+      test: ["CMD-SHELL", "php -r \"exit(@file_get_contents('http://127.0.0.1:8080/login') === false ? 1 : 0);\""]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
+
+  worker:
+    image: mangati/frankenphp:1.13-php8.5-alpine
+    restart: unless-stopped
+    working_dir: /app
+    depends_on:
+      database:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      MERCURE_URL: http://app:8080/.well-known/mercure
+    volumes:
+      - ${APP_PATH:-/mnt/c/Dev/NovoSGA/novosga}:/app
+      - jwt_keys:/app/config/jwt
+      - app_vendor:/app/vendor
+      - app_var:/app/var
+      - composer_cache:/tmp/composer-cache
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        php bin/console messenger:setup-transports
+        exec php bin/console messenger:consume async scheduler_default -vv --time-limit=3600
+
+volumes:
+  database_data:
+  composer_cache:
+  jwt_keys:
+  app_vendor:
+  app_var:
+  app_bundles:
